@@ -120,7 +120,8 @@
       </div>
     } @else {
       <p class="empty-state">
-        Brak składników. Rozpisz opis z AI, wybierz produkt z katalogu albo dodaj go ręcznie.
+        Brak składników. Rozpisz opis z AI, wybierz produkt z katalogu albo przepis, albo dodaj
+        składnik ręcznie.
       </p>
     }
     @if (submitted() && items.length === 0) {
@@ -128,6 +129,12 @@
     }
     @if (items.length > maxItems) {
       <p class="field-error">Posiłek może mieć maksymalnie {{ maxItems }} składników.</p>
+    }
+
+    @if (recipeError(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    } @else if (recipeMessage(); as message) {
+      <p class="field-hint" role="status">{{ message }}</p>
     }
 
     <div class="add-row">
@@ -148,6 +155,29 @@
                 <button type="button" (click)="pick(product, searchInput)">
                   {{ product.name }}
                   <span class="muted">{{ product.kcal | number: '1.0-0' }} kcal / 100 g</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <div class="search">
+        <input
+          #recipeInput
+          type="search"
+          class="cell"
+          placeholder="Dodaj porcję z przepisów…"
+          aria-label="Szukaj w przepisach"
+          (input)="onRecipeSearch($event)"
+          (keydown.enter)="$event.preventDefault()"
+        />
+        @if (recipeResults().length > 0) {
+          <ul class="search-results">
+            @for (recipe of recipeResults(); track recipe.id) {
+              <li>
+                <button type="button" (click)="pickRecipe(recipe, recipeInput)">
+                  {{ recipe.name }}
+                  <span class="muted">{{ recipe.kcal | number: '1.0-0' }} kcal / porcja</span>
                 </button>
               </li>
             }

@@ -206,4 +206,13 @@ describe('RecipeDetailComponent', () => {
 
     expect(element.querySelector('.meta')!.textContent?.replace(/\s+/g, ' ')).toContain('2 porcje');
   });
+
+  it('links to adding one serving to the meal log', async () => {
+    await setup(buildRecipeDetail({ id: 'r1' }));
+
+    const link = Array.from(element.querySelectorAll('a')).find(
+      (a) => a.textContent?.trim() === 'Dodaj do dziennika',
+    );
+    expect(link?.getAttribute('href')).toBe('/meals/new?recipe=r1');
+  });
 });

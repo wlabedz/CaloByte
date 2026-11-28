@@ -122,8 +122,10 @@ form {
 }
 
 .muted {
+  flex-shrink: 0;
   color: var(--text-muted);
   font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 .link-button {

@@ -102,6 +102,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: Q-001, Q-002, Q-007, Q-008, Q-009 bez zmiany statusu, kontekst uzupełniony o rozwiązania tymczasowe z kodu
 - Uwagi: autor PR (2026-11-28): hasło, bo logowanie samym e-mailem „bez sensu”; widok dodawania posiłków i Pulpit z prawdziwych danych. Bez dostępu do Miro, więc karteczki pytań nie zostały zaktualizowane. `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-11-28] ingest code (PR) | feat/password-meals (porcje przepisów)
+- Zmienione: architecture/frontend.md (AddMeal: wyszukiwarka przepisów i `recipePortion`, „Dodaj do dziennika” na stronie przepisu), entities/meals.md (posiłek z porcji przepisu, brak `recipe_id`), entities/meal_items.md (źródła składników), entities/recipes.md (przycisk „Dodaj do dziennika”). `code_sha` 88becd4.
+- Pytania: bez zmian
+- Uwagi: autor PR (2026-11-28): wybieranie posiłku z dodanych przepisów. Bez dostępu do Miro. `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07
