@@ -1,8 +1,8 @@
 ---
 title: Encja meals
-sources: [raw/miro/2026-11-07-board.md, backend/models.py, frontend/src/app/core/models.ts]
-code_sha: c7e0981
-updated: 2026-11-11
+sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/routers/meals.py, backend/meal_parser.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/add-meal/, frontend/src/app/features/dashboard/]
+code_sha: 2926dc8
+updated: 2026-11-28
 ---
 
 # Encja meals
@@ -15,11 +15,22 @@ Endpointy z planu: `GET /meals` (z filtrami i paginacją w wariancie twistu: `?p
 
 ## Stan w kodzie
 
-**Backend:** tabeli jeszcze nie ma. Nie ma też modelu, migracji ani endpointów. Według planu miały powstać na Spotkaniu 2 ([milestones](../milestones.md)).
+**Baza** (od `feat/password-meals`, migracja `f73a65ade9cb`): model `Meal` (`backend/models.py:231`), tabela `meals` ze wszystkimi polami z planu oraz `created_at`. `meal_type` to enum `meal_type` (`breakfast` / `lunch` / `dinner`), `eaten_at` to `timestamptz`, sumy `total_*` są `Numeric(7,2)`, a `raw_prompt` jest opcjonalny. `user_id` → `users` z `ON DELETE CASCADE`, indeks `meals_user_eaten_idx` na `(user_id, eaten_at)`. `items` to relacja do [meal_items](meal_items.md) posortowana po `position`, usuwana razem z posiłkiem.
 
-**Frontend** (od #17): interfejs `Meal` w `frontend/src/app/core/models.ts` ma wszystkie pola z planu w snake_case oraz `items: MealItem[]`. `meal_type` jest po angielsku (`breakfast | lunch | dinner`), z polskimi etykietami w `MEAL_TYPE_LABELS`. Dane są przykładowe (`InMemoryMealRepository`), a usuwanie działa tylko w pamięci.
+**API** (`backend/routers/meals.py`, wszystkie wymagają zalogowania):
+
+- `GET /meals?from=&to=`: posiłki zalogowanego, od najstarszego. `from` jest włącznie, `to` wyłącznie (obie daty ze strefą czasową). Bez paginacji i filtrów z twistu.
+- `POST /meals` (201): przyjmuje `MealIn` (`name`, `meal_type`, `eaten_at` ze strefą, opcjonalny `raw_prompt`, 1–50 składników). Sumy `total_*` **liczy backend** ze składników; klient ich nie wysyła.
+- `GET /meals/{id}`, `DELETE /meals/{id}` (204): cudzy albo nieznany posiłek daje 404.
+- `POST /meals/parse-ai`: opis posiłku (do 2000 znaków) idzie do Gemini (`meal_parser.py`, ten sam model i klient co czat), który zwraca JSON ze schematu: nazwę i składniki z gramaturą i makro. Nic nie zapisuje; wynik użytkownik poprawia w AddMeal. Błąd Gemini albo niepoprawna odpowiedź dają 502.
+- `GET /auth/me/targets`: cele dzienne zalogowanego, zob. [users](users.md).
+
+**Frontend:** interfejs `Meal` w `core/models.ts` z `items: MealItem[]`, polskie etykiety w `MEAL_TYPE_LABELS`. `MealRepository` → `HttpMealRepository` (`getTargets`, `getMeals(range?)`, `createMeal`, `deleteMeal`, `parseMeal`); dane przykładowe usunięto. Pulpit pobiera tylko dzisiejsze posiłki (lokalna północ do północy), Historia wszystkie. Nowy widok **AddMeal** (`/#/meals/new`), zob. [frontend](../architecture/frontend.md).
+
+Testy: `backend/test_meals_api.py` (10, Gemini podmienione).
 
 ## Rozbieżności
 
-- `meal_type` ma w Miro trzy wartości (śniadanie/obiad/kolacja), bez przekąsek. Nie wiadomo, czy to celowe. [Q-007](../questions.md#q-007)
-- Źródło prawdy dla sum `total_*`: front (#17) sumuje dzień z pól `total_*` posiłków, a nie z `items`. [Q-008](../questions.md#q-008)
+- `meal_type` ma w kodzie tylko trzy wartości, jak w Miro, bez przekąsek. Nie wiadomo, czy to celowe. [Q-007](../questions.md#q-007)
+- Sumy `total_*` są w kodzie wyliczane przez backend ze składników przy zapisie (autor PR, 2026-11-28), więc posiłek bez składników nie da się zapisać. Czy tak ma być według wymagań, rozstrzyga analityk. [Q-008](../questions.md#q-008)
+- Brak paginacji i filtru `min_kcal` z twistu oraz `GET /meals/stats`. Nie ma edycji posiłku (`PUT`), tylko dodawanie i usuwanie.
