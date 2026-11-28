@@ -13,6 +13,7 @@ describe('ProfileComponent', () => {
   const anna = buildUser({ id: 'u1', name: 'Anna', surname: 'Nowak' });
   const createUser = vi.fn();
   const login = vi.fn();
+  const logout = vi.fn();
   const me = vi.fn();
   let fixture: ComponentFixture<ProfileComponent>;
   let element: HTMLElement;
@@ -35,6 +36,8 @@ describe('ProfileComponent', () => {
     fill('weight_kg', '58.5');
     fill('height_cm', '165');
     fill('sex', 'female');
+    fill('password', 'tajne-haslo');
+    fill('password_confirm', 'tajne-haslo');
   }
 
   async function submit(form: 'login-form' | 'profile-form'): Promise<void> {
@@ -46,6 +49,8 @@ describe('ProfileComponent', () => {
     localStorage.clear();
     createUser.mockReset();
     login.mockReset();
+    logout.mockReset();
+    logout.mockReturnValue(of(undefined));
     me.mockReset();
     me.mockReturnValue(of(anna));
 
@@ -53,7 +58,7 @@ describe('ProfileComponent', () => {
       imports: [ProfileComponent],
       providers: [
         provideRouter([]),
-        { provide: UserRepository, useValue: { createUser, login, me } },
+        { provide: UserRepository, useValue: { createUser, login, logout, me } },
       ],
     }).compileComponents();
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -68,38 +73,43 @@ describe('ProfileComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('logs in with just an e-mail and goes to the dashboard', async () => {
-    login.mockReturnValue(of(anna));
+  it('logs in with e-mail and password and goes to the dashboard', async () => {
+    login.mockReturnValue(of({ token: 'tok-1', user: anna }));
 
     fill('login-email', ' anna@example.com ');
+    fill('login-password', 'tajne-haslo');
     await submit('login-form');
 
-    expect(login).toHaveBeenCalledWith('anna@example.com');
-    expect(TestBed.inject(ActiveUserService).user()?.id).toBe('u1');
+    expect(login).toHaveBeenCalledWith('anna@example.com', 'tajne-haslo');
+    expect(TestBed.inject(ActiveUserService).user()?.token).toBe('tok-1');
     expect(navigate).toHaveBeenCalledWith(['/dashboard']);
     expect(element.querySelector('h1')?.textContent).toContain('Anna Nowak');
   });
 
-  it('explains when there is no account with that e-mail', async () => {
-    login.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+  it('explains a wrong e-mail or password', async () => {
+    login.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
 
     fill('login-email', 'nikt@example.com');
+    fill('login-password', 'zle-haslo');
     await submit('login-form');
 
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Nie ma konta');
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Nieprawidłowy e-mail lub hasło',
+    );
     expect(TestBed.inject(ActiveUserService).user()).toBeNull();
   });
 
-  it('does not log in with an invalid e-mail', async () => {
+  it('does not log in with an invalid e-mail or without a password', async () => {
     fill('login-email', 'a@b');
     await submit('login-form');
 
     expect(login).not.toHaveBeenCalled();
     expect(element.querySelector('#login-email-error')).not.toBeNull();
+    expect(element.querySelector('#login-password-error')).not.toBeNull();
   });
 
   it('logs out', async () => {
-    TestBed.inject(ActiveUserService).select(anna);
+    TestBed.inject(ActiveUserService).select(anna, 'tok-1');
     await fixture.whenStable();
 
     Array.from(element.querySelectorAll('button'))
@@ -107,6 +117,7 @@ describe('ProfileComponent', () => {
       ?.click();
     await fixture.whenStable();
 
+    expect(logout).toHaveBeenCalled();
     expect(TestBed.inject(ActiveUserService).user()).toBeNull();
     expect(element.querySelector('h1')?.textContent).toContain('Zaloguj się');
   });
@@ -120,7 +131,9 @@ describe('ProfileComponent', () => {
   });
 
   it('creates an account and logs in', async () => {
-    createUser.mockReturnValue(of(buildUser({ id: 'u3', name: 'Ola', surname: 'Wiśniewska' })));
+    createUser.mockReturnValue(
+      of({ token: 'tok-3', user: buildUser({ id: 'u3', name: 'Ola', surname: 'Wiśniewska' }) }),
+    );
 
     fillValidForm();
     await submit('profile-form');
@@ -134,12 +147,37 @@ describe('ProfileComponent', () => {
       height_cm: 165,
       activity: 'moderate',
       sex: 'female',
+      password: 'tajne-haslo',
     });
-    expect(TestBed.inject(ActiveUserService).user()?.id).toBe('u3');
+    expect(TestBed.inject(ActiveUserService).user()).toMatchObject({ id: 'u3', token: 'tok-3' });
     expect(navigate).toHaveBeenCalledWith(['/dashboard']);
     expect(TestBed.inject(ToastService).toasts()[0]?.message).toContain(
       'Założono konto Ola Wiśniewska',
     );
+  });
+
+  it('requires a long enough password, typed twice the same', async () => {
+    fillValidForm();
+    fill('password', 'krotkie');
+    fill('password_confirm', 'krotkie');
+    await submit('profile-form');
+
+    expect(createUser).not.toHaveBeenCalled();
+    expect(element.querySelector('#password-hint')?.className).toBe('field-error');
+
+    fill('password', 'tajne-haslo');
+    fill('password_confirm', 'inne-haslo');
+    await submit('profile-form');
+
+    expect(createUser).not.toHaveBeenCalled();
+    expect(element.querySelector('#password-confirm-error')?.textContent).toContain(
+      'Hasła się różnią',
+    );
+
+    // Poprawienie pierwszego pola też zdejmuje błąd z powtórzenia.
+    fill('password', 'inne-haslo');
+    await fixture.whenStable();
+    expect(element.querySelector('#password-confirm-error')).toBeNull();
   });
 
   it('explains when the e-mail is already taken', async () => {
@@ -183,7 +221,7 @@ describe('ProfileComponent', () => {
   });
 
   it('describes the logged-in profile instead of listing other users', async () => {
-    TestBed.inject(ActiveUserService).select(anna);
+    TestBed.inject(ActiveUserService).select(anna, 'tok-1');
     await fixture.whenStable();
 
     const details = element.querySelector('.details')?.textContent ?? '';
@@ -196,7 +234,7 @@ describe('ProfileComponent', () => {
 
   it('says so when the profile fails to load', async () => {
     me.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
-    TestBed.inject(ActiveUserService).select(anna);
+    TestBed.inject(ActiveUserService).select(anna, 'tok-1');
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(

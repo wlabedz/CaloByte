@@ -10,6 +10,7 @@ describe('ActiveUserService', () => {
   it('remembers the selected user after the app is reloaded', () => {
     TestBed.inject(ActiveUserService).select(
       buildUser({ id: 'u1', name: 'Anna', surname: 'Nowak' }),
+      'tok-1',
     );
 
     TestBed.resetTestingModule();
@@ -18,6 +19,7 @@ describe('ActiveUserService', () => {
       id: 'u1',
       name: 'Anna Nowak',
       email: buildUser({ id: 'u1' }).email,
+      token: 'tok-1',
     });
   });
 
@@ -27,8 +29,14 @@ describe('ActiveUserService', () => {
     expect(TestBed.inject(ActiveUserService).user()).toBeNull();
   });
 
+  it('drops a stored login from before passwords (no token)', () => {
+    localStorage.setItem('calobyte.activeUser', JSON.stringify({ id: 'u1', name: 'Anna' }));
+
+    expect(TestBed.inject(ActiveUserService).user()).toBeNull();
+  });
+
   it('forgets the user on logout', () => {
-    TestBed.inject(ActiveUserService).select(buildUser({ id: 'u1' }));
+    TestBed.inject(ActiveUserService).select(buildUser({ id: 'u1' }), 'tok-1');
     TestBed.inject(ActiveUserService).logout();
 
     TestBed.resetTestingModule();

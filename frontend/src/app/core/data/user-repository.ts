@@ -1,13 +1,15 @@
 import { Observable } from 'rxjs';
 
-import { NewUser, User } from '../models';
+import { AuthSession, Registration, User } from '../models';
 
-/** Dostęp do profili użytkowników; implementację wybiera provider w app.config.ts. */
+/** Konta i logowanie; implementację wybiera provider w app.config.ts. */
 export abstract class UserRepository {
-  abstract getUsers(): Observable<User[]>;
-  abstract createUser(user: NewUser): Observable<User>;
-  /** Logowanie bez hasła: konto o podanym e-mailu albo błąd 404. */
-  abstract login(email: string): Observable<User>;
+  /** Rejestracja; nowe konto od razu jest zalogowane. */
+  abstract createUser(registration: Registration): Observable<AuthSession>;
+  /** Logowanie e-mailem i hasłem; zły e-mail albo hasło kończy się błędem 401. */
+  abstract login(email: string, password: string): Observable<AuthSession>;
+  /** Kończy sesję po stronie backendu. */
+  abstract logout(): Observable<void>;
   /** Pełny profil zalogowanego użytkownika (`GET /auth/me`). */
   abstract me(): Observable<User>;
 }

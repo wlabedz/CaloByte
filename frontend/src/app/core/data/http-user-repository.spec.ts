@@ -3,8 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { API_URL } from '../../../environments/api-url';
-import { NEW_USER, buildUser } from '../../../testing/user-fixtures';
-import { User } from '../models';
+import { REGISTRATION, buildUser } from '../../../testing/user-fixtures';
+import { AuthSession } from '../models';
 import { HttpUserRepository } from './http-user-repository';
 
 describe('HttpUserRepository', () => {
@@ -21,30 +21,30 @@ describe('HttpUserRepository', () => {
 
   afterEach(() => http.verify());
 
-  it('loads users from GET /users', () => {
-    const users = [buildUser({ id: 'u1' })];
-    let result: User[] | undefined;
+  it('registers with POST /users and returns the session', () => {
+    const session: AuthSession = { token: 'tok', user: buildUser({ id: 'u1' }) };
+    let result: AuthSession | undefined;
 
-    repository.getUsers().subscribe((loaded) => (result = loaded));
-    http.expectOne({ method: 'GET', url: `${API_URL}/users` }).flush(users);
-
-    expect(result).toEqual(users);
-  });
-
-  it('creates a user with POST /users', () => {
-    repository.createUser(NEW_USER).subscribe();
-
+    repository.createUser(REGISTRATION).subscribe((created) => (result = created));
     const request = http.expectOne({ method: 'POST', url: `${API_URL}/users` });
-    expect(request.request.body).toEqual(NEW_USER);
-    request.flush(buildUser({ id: 'u1' }));
+    expect(request.request.body).toEqual(REGISTRATION);
+    request.flush(session);
+
+    expect(result).toEqual(session);
   });
 
-  it('logs in with POST /auth/login', () => {
-    repository.login('anna@example.com').subscribe();
+  it('logs in with e-mail and password via POST /auth/login', () => {
+    repository.login('anna@example.com', 'tajne-haslo').subscribe();
 
     const request = http.expectOne({ method: 'POST', url: `${API_URL}/auth/login` });
-    expect(request.request.body).toEqual({ email: 'anna@example.com' });
-    request.flush(buildUser({ id: 'u1' }));
+    expect(request.request.body).toEqual({ email: 'anna@example.com', password: 'tajne-haslo' });
+    request.flush({ token: 'tok', user: buildUser({ id: 'u1' }) });
+  });
+
+  it('ends the session with POST /auth/logout', () => {
+    repository.logout().subscribe();
+
+    http.expectOne({ method: 'POST', url: `${API_URL}/auth/logout` }).flush(null);
   });
 
   it('loads the logged-in profile from GET /auth/me', () => {

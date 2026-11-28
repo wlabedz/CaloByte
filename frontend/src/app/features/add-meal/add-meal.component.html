@@ -1,0 +1,199 @@
+<p><a class="back-link" routerLink="/dashboard">← Pulpit</a></p>
+
+<header class="page-header">
+  <p class="eyebrow">Dziennik</p>
+  <h1 class="page-title">Dodaj posiłek</h1>
+  <p class="intro">
+    Opisz, co zjadłeś, a asystent rozpisze to na składniki. Przed zapisem możesz poprawić gramatury
+    i wartości.
+  </p>
+</header>
+
+<section class="card stack" aria-labelledby="describe-heading">
+  <h2 id="describe-heading" class="section-title">Co zjadłeś?</h2>
+  <div class="field">
+    <label for="description">Opis posiłku</label>
+    <textarea
+      id="description"
+      rows="3"
+      maxlength="2000"
+      placeholder="np. 2 kromki chleba żytniego z ketchupem, mozzarellą light i 3 plastrami polędwicy"
+      [formControl]="description"
+    ></textarea>
+  </div>
+  @if (parseError(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  }
+  <div>
+    <button type="button" class="button" [disabled]="parsing()" (click)="parse()">
+      {{ parsing() ? 'Liczę…' : 'Rozpisz z AI' }}
+    </button>
+  </div>
+</section>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <section class="card meta">
+    <div class="field">
+      <label for="meal-name">Nazwa</label>
+      <input
+        id="meal-name"
+        formControlName="name"
+        maxlength="200"
+        [attr.aria-invalid]="invalid('name')"
+        [attr.aria-describedby]="invalid('name') ? 'meal-name-error' : null"
+      />
+      @if (invalid('name')) {
+        <p id="meal-name-error" class="field-error">Podaj nazwę posiłku.</p>
+      }
+    </div>
+    <div class="field">
+      <label for="meal-type">Posiłek</label>
+      <select id="meal-type" formControlName="meal_type">
+        @for (type of mealTypes; track type) {
+          <option [value]="type">{{ mealTypeLabels[type] }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="eaten-at">Kiedy</label>
+      <input
+        id="eaten-at"
+        type="datetime-local"
+        formControlName="eaten_at"
+        [attr.aria-invalid]="invalid('eaten_at')"
+      />
+      @if (invalid('eaten_at')) {
+        <p class="field-error">Podaj datę i godzinę.</p>
+      }
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="items-heading">
+    <h2 id="items-heading" class="section-title">Składniki</h2>
+
+    @if (items.length > 0) {
+      <div class="items" formArrayName="items">
+        <div class="item-head" aria-hidden="true">
+          <span>Produkt</span>
+          @for (column of numberColumns; track column.key) {
+            <span>{{ column.short }}</span>
+          }
+          <span></span>
+        </div>
+        @for (group of items.controls; track group; let i = $index) {
+          <div class="item-row" [formGroupName]="i">
+            <input
+              class="cell name-cell"
+              placeholder="Nazwa produktu"
+              formControlName="ingredient_name"
+              maxlength="200"
+              [attr.aria-label]="'Składnik ' + (i + 1) + ': nazwa'"
+            />
+            @for (column of numberColumns; track column.key) {
+              <label class="cell-wrap">
+                <span class="cell-label" aria-hidden="true">{{ column.short }}</span>
+                <input
+                  class="cell"
+                  type="number"
+                  step="any"
+                  min="0"
+                  [formControlName]="column.key"
+                  [attr.aria-label]="'Składnik ' + (i + 1) + ': ' + column.label"
+                />
+              </label>
+            }
+            <button
+              type="button"
+              class="link-button"
+              [attr.aria-label]="'Usuń składnik ' + (i + 1)"
+              (click)="removeItem(i)"
+            >
+              Usuń
+            </button>
+            @if (rowInvalid(group)) {
+              <p class="field-error row-error">
+                Uzupełnij nazwę; waga musi być większa od 0, a wartości nie mogą być ujemne.
+              </p>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="empty-state">
+        Brak składników. Rozpisz opis z AI, wybierz produkt z katalogu albo dodaj go ręcznie.
+      </p>
+    }
+    @if (submitted() && items.length === 0) {
+      <p class="field-error">Dodaj co najmniej jeden składnik.</p>
+    }
+    @if (items.length > maxItems) {
+      <p class="field-error">Posiłek może mieć maksymalnie {{ maxItems }} składników.</p>
+    }
+
+    <div class="add-row">
+      <div class="search">
+        <input
+          #searchInput
+          type="search"
+          class="cell"
+          placeholder="Dodaj produkt z katalogu…"
+          aria-label="Szukaj produktu w katalogu"
+          (input)="onSearch($event)"
+          (keydown.enter)="$event.preventDefault()"
+        />
+        @if (searchResults().length > 0) {
+          <ul class="search-results">
+            @for (product of searchResults(); track product.id) {
+              <li>
+                <button type="button" (click)="pick(product, searchInput)">
+                  {{ product.name }}
+                  <span class="muted">{{ product.kcal | number: '1.0-0' }} kcal / 100 g</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <button type="button" class="link-button" (click)="addEmptyItem()">
+        + Dodaj składnik ręcznie
+      </button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="totals-heading">
+    <h2 id="totals-heading" class="section-title">Razem</h2>
+    <dl class="macros">
+      <div>
+        <dt>Kalorie</dt>
+        <dd>{{ totals().kcal | number: '1.0-0' }} kcal</dd>
+      </div>
+      <div>
+        <dt>Białko</dt>
+        <dd>{{ totals().protein | number: '1.0-1' }} g</dd>
+      </div>
+      <div>
+        <dt>Tłuszcze</dt>
+        <dd>{{ totals().fat | number: '1.0-1' }} g</dd>
+      </div>
+      <div>
+        <dt>Węglowodany</dt>
+        <dd>{{ totals().carbs | number: '1.0-1' }} g</dd>
+      </div>
+      <div>
+        <dt>Błonnik</dt>
+        <dd>{{ totals().fiber | number: '1.0-1' }} g</dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (saveError(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  }
+
+  <div class="actions">
+    <a class="secondary" routerLink="/dashboard">Anuluj</a>
+    <button type="submit" class="button" [disabled]="saving()">
+      {{ saving() ? 'Zapisywanie…' : 'Zapisz posiłek' }}
+    </button>
+  </div>
+</form>

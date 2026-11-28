@@ -1,6 +1,9 @@
-<header class="page-header">
-  <p class="eyebrow">Dzisiaj</p>
-  <h1 class="page-title">{{ today | date: 'EEEE, d MMMM' }}</h1>
+<header class="page-header dashboard-header">
+  <div>
+    <p class="eyebrow">Dzisiaj</p>
+    <h1 class="page-title">{{ today | date: 'EEEE, d MMMM' }}</h1>
+  </div>
+  <a class="button add-meal" routerLink="/meals/new">+ Dodaj posiłek</a>
 </header>
 
 @if (errorMessage(); as message) {
@@ -93,7 +96,10 @@
         }
       </ul>
     } @else {
-      <p class="empty-state">Nie dodano jeszcze dziś żadnego posiłku.</p>
+      <p class="empty-state">
+        Nie dodano jeszcze dziś żadnego posiłku.
+        <a routerLink="/meals/new">Dodaj pierwszy</a>
+      </p>
     }
   </section>
 } @else if (!errorMessage()) {

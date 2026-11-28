@@ -52,7 +52,7 @@
   <header class="page-header">
     <p class="eyebrow">Profil</p>
     <h1 class="page-title">Zaloguj się</h1>
-    <p class="intro">Wystarczy adres e-mail, bez hasła. Nie masz konta? Załóż je poniżej.</p>
+    <p class="intro">Podaj e-mail i hasło. Nie masz konta? Załóż je poniżej.</p>
   </header>
 
   <section class="section" aria-labelledby="login-heading">
@@ -66,13 +66,28 @@
           type="email"
           formControlName="email"
           autocomplete="email"
-          [attr.aria-invalid]="isLoginInvalid()"
-          [attr.aria-describedby]="isLoginInvalid() ? 'login-email-error' : null"
+          [attr.aria-invalid]="isLoginInvalid('email')"
+          [attr.aria-describedby]="isLoginInvalid('email') ? 'login-email-error' : null"
         />
-        @if (isLoginInvalid()) {
+        @if (isLoginInvalid('email')) {
           <p id="login-email-error" class="field-error">
             Podaj poprawny adres e-mail, np. jan@poczta.pl.
           </p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="login-password">Hasło</label>
+        <input
+          id="login-password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="isLoginInvalid('password')"
+          [attr.aria-describedby]="isLoginInvalid('password') ? 'login-password-error' : null"
+        />
+        @if (isLoginInvalid('password')) {
+          <p id="login-password-error" class="field-error">Podaj hasło.</p>
         }
       </div>
 
@@ -136,6 +151,42 @@
               Serwer nie przyjął tego adresu e-mail. Sprawdź, czy jest poprawny.
             } @else {
               Podaj poprawny adres e-mail, np. jan@poczta.pl.
+            }
+          </p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Hasło</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          [attr.aria-invalid]="isInvalid('password')"
+          aria-describedby="password-hint"
+        />
+        <p id="password-hint" [class]="isInvalid('password') ? 'field-error' : 'field-hint'">
+          Co najmniej {{ minPasswordLength }} znaków.
+        </p>
+      </div>
+
+      <div class="field">
+        <label for="password_confirm">Powtórz hasło</label>
+        <input
+          id="password_confirm"
+          type="password"
+          formControlName="password_confirm"
+          autocomplete="new-password"
+          [attr.aria-invalid]="isInvalid('password_confirm')"
+          [attr.aria-describedby]="isInvalid('password_confirm') ? 'password-confirm-error' : null"
+        />
+        @if (isInvalid('password_confirm')) {
+          <p id="password-confirm-error" class="field-error">
+            @if (form.controls.password_confirm.hasError('mismatch')) {
+              Hasła się różnią.
+            } @else {
+              Powtórz hasło.
             }
           </p>
         }
