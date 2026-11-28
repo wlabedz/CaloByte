@@ -1,8 +1,8 @@
 ---
 title: Encja meal_items
-sources: [raw/miro/2026-11-07-board.md, backend/models.py, frontend/src/app/core/models.ts]
-code_sha: c7e0981
-updated: 2026-11-11
+sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/features/add-meal/]
+code_sha: 2926dc8
+updated: 2026-11-28
 ---
 
 # Encja meal_items
@@ -13,10 +13,13 @@ Pola: `id`, `meal_id` (FK → [meals](meals.md)), `ingredient_name`, `weight_g`,
 
 ## Stan w kodzie
 
-**Backend:** tabeli jeszcze nie ma.
+**Baza** (migracja `f73a65ade9cb`): model `MealItem` (`backend/models.py:261`), tabela `meal_items` z polami z planu oraz `position` (kolejność w posiłku). `meal_id` → `meals` z `ON DELETE CASCADE`. Makro `Numeric(7,2)`, check `meal_item_weight_pos` (`weight_g > 0`) i `meal_item_macros_nonneg` (makro ≥ 0). Makro to wartości dla podanej gramatury, nie na 100 g.
 
-**Frontend** (od #17): interfejs `MealItem` w `frontend/src/app/core/models.ts` ma pola zgodne z planem. Zagnieżdża się go w `Meal.items`.
+**API:** składniki przychodzą w `MealIn.items` (`MealItemIn`) i wracają w `MealOut.items`. Osobnych endpointów nie ma.
+
+**Frontend:** `MealItem` w `core/models.ts`. W AddMeal składniki pochodzą z `parse-ai`, z wyszukiwarki katalogu produktów (100 g) albo są dopisywane ręcznie. Zmiana gramatury przelicza makro proporcjonalnie (na bazie wartości na gram), a ręcznie poprawione makro staje się nową bazą.
 
 ## Rozbieżności
 
-- Nie wiadomo, czy `total_*` w `meals` mają być liczone z `meal_items` (w bazie albo w API), czy zapisywane osobno. [Q-008](../questions.md#q-008)
+- Sumy `total_*` w `meals` są liczone ze składników przez backend (autor PR, 2026-11-28); czy to zgodne z wymaganiami, rozstrzyga analityk. [Q-008](../questions.md#q-008)
+- Kolumna `position` nie występuje w Miro.

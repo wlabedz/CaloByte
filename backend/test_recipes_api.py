@@ -80,7 +80,7 @@ def test_detail_kaggle_and_404(client, db_session):
     assert r.json()["detail"] == "Nie znaleziono przepisu."
 
 
-def test_create_recipe(client, db_session, auth):
+def test_create_recipe(client, db_session, auth, auth_user):
     bread, butter, items = two_items(db_session)
     r = client.post("/recipes", headers=auth, json=body(items, prep_min=5, cook_min=10))
     assert r.status_code == 201
@@ -94,7 +94,7 @@ def test_create_recipe(client, db_session, auth):
     assert d["fat"] == float(expected.fat)
     assert d["ingredients_text"] == ["150 g chleb", "10 g masło"]
     assert d["source"] == "user"
-    assert d["user_id"] == auth["X-User-Id"]
+    assert d["user_id"] == str(auth_user.id)
     assert d["total_min"] == 15
     assert [i["product_name"] for i in d["items"]] == ["chleb", "masło"]
     assert d["items"][0]["kcal"] == 375
@@ -148,16 +148,16 @@ def test_recipe_requires_login(client, db_session):
     _, _, items = two_items(db_session)
     r = client.post("/recipes", json=body(items))
     assert r.status_code == 401
-    bad = client.post("/recipes", json=body(items), headers={"X-User-Id": "nie-uuid"})
+    bad = client.post("/recipes", json=body(items), headers={"Authorization": "Basic abc"})
     assert bad.status_code == 401
-    unknown = client.post("/recipes", json=body(items), headers={"X-User-Id": str(uuid.uuid4())})
+    unknown = client.post("/recipes", json=body(items), headers={"Authorization": "Bearer nieznany"})
     assert unknown.status_code == 401
 
 
-def test_only_owner_can_change_recipe(client, db_session, auth, make_user):
+def test_only_owner_can_change_recipe(client, db_session, auth, make_user, headers_for):
     _, _, items = two_items(db_session)
     rid = client.post("/recipes", headers=auth, json=body(items)).json()["id"]
-    other = {"X-User-Id": str(make_user("jan@example.com", "Jan").id)}
+    other = headers_for(make_user("jan@example.com", "Jan"))
     r = client.put(f"/recipes/{rid}", headers=other, json=body(items))
     assert r.status_code == 403
     assert r.json()["detail"] == "Możesz zmieniać tylko własne przepisy."
@@ -166,11 +166,11 @@ def test_only_owner_can_change_recipe(client, db_session, auth, make_user):
     assert client.get(f"/recipes/{rid}", headers=other).status_code == 200
 
 
-def test_list_mine(client, db_session, auth, make_user):
+def test_list_mine(client, db_session, auth, make_user, headers_for):
     make_seed_recipe(db_session, "Sernik")
     _, _, items = two_items(db_session)
     client.post("/recipes", headers=auth, json=body(items, name="Moja"))
-    other = {"X-User-Id": str(make_user("jan@example.com", "Jan").id)}
+    other = headers_for(make_user("jan@example.com", "Jan"))
     client.post("/recipes", headers=other, json=body(items, name="Jana"))
     mine = client.get("/recipes", headers=auth, params={"mine": True}).json()
     assert [x["name"] for x in mine["items"]] == ["Moja"]

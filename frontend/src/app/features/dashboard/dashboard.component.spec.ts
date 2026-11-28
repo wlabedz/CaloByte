@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { TEST_TARGETS, buildMeal, daysAgo } from '../../../testing/meal-fixtures';
@@ -8,6 +9,7 @@ import { DashboardComponent } from './dashboard.component';
 
 describe('DashboardComponent', () => {
   const deleteMeal = vi.fn(() => of(undefined));
+  const getMeals = vi.fn();
   let fixture: ComponentFixture<DashboardComponent>;
   let element: HTMLElement;
 
@@ -44,13 +46,16 @@ describe('DashboardComponent', () => {
         total_kcal: 900,
       }),
     ];
+    getMeals.mockReset();
+    getMeals.mockReturnValue(of(meals));
 
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
+        provideRouter([]),
         {
           provide: MealRepository,
-          useValue: { getTargets: () => of(TEST_TARGETS), getMeals: () => of(meals), deleteMeal },
+          useValue: { getTargets: () => of(TEST_TARGETS), getMeals, deleteMeal },
         },
       ],
     }).compileComponents();
@@ -63,6 +68,17 @@ describe('DashboardComponent', () => {
   afterEach(() => {
     deleteMeal.mockReset();
     deleteMeal.mockImplementation(() => of(undefined));
+  });
+
+  it('asks the API only for meals from today (local midnight to midnight)', () => {
+    const { from, to } = getMeals.mock.calls[0][0];
+    expect(from).toEqual(daysAgo(0, 0));
+    expect(to.getTime() - from.getTime()).toBeGreaterThanOrEqual(23 * 3600 * 1000);
+    expect(to.getHours()).toBe(0);
+  });
+
+  it('links to adding a meal', () => {
+    expect(element.querySelector('a.add-meal')?.getAttribute('href')).toBe('/meals/new');
   });
 
   it("lists only today's meals in chronological order with the remaining calories", () => {

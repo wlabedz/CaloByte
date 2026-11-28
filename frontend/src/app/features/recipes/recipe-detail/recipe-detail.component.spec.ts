@@ -50,7 +50,10 @@ describe('RecipeDetailComponent', () => {
 
   beforeEach(() => {
     // Zalogowany autor przepisów `user_id: 'me'`.
-    localStorage.setItem('calobyte.activeUser', JSON.stringify({ id: 'me', name: 'Ja Testowy' }));
+    localStorage.setItem(
+      'calobyte.activeUser',
+      JSON.stringify({ id: 'me', name: 'Ja Testowy', token: 'tok-1' }),
+    );
     get.mockReset();
     remove.mockReset();
     remove.mockReturnValue(of(undefined));

@@ -40,14 +40,25 @@ export interface NewUser {
   sex: Sex;
 }
 
-/** Odpowiedź GET/POST /users (UserOut); BMI liczy baza. */
+/** Treść rejestracji (`POST /users`): profil i hasło (min. 8 znaków). */
+export interface Registration extends NewUser {
+  password: string;
+}
+
+/** Profil użytkownika (UserOut); BMI liczy baza. */
 export interface User extends NewUser {
   id: string;
   bmi: number;
   created_at: string;
 }
 
-/** Dzienny cel użytkownika — backend może go trzymać w bazie albo liczyć z profilu. */
+/** Odpowiedź rejestracji i logowania: token sesji i profil. */
+export interface AuthSession {
+  token: string;
+  user: User;
+}
+
+/** Dzienny cel użytkownika; backend liczy go z profilu (`GET /auth/me/targets`). */
 export interface DailyTargets {
   kcal: number;
   protein: number;
@@ -81,6 +92,25 @@ export interface Meal {
   total_fiber: number;
   raw_prompt: string | null;
   items: MealItem[];
+}
+
+/** Składnik w treści `POST /meals`; makra dotyczą podanej wagi. */
+export type MealItemInput = Omit<MealItem, 'id' | 'meal_id'>;
+
+/** Treść `POST /meals`; sumy `total_*` liczy backend ze składników. */
+export interface MealInput {
+  name: string;
+  meal_type: MealType;
+  /** ISO 8601 ze strefą czasową. */
+  eaten_at: string;
+  raw_prompt: string | null;
+  items: MealItemInput[];
+}
+
+/** Szacunek LLM z `POST /meals/parse-ai`, do poprawienia przed zapisem. */
+export interface MealEstimate {
+  name: string;
+  items: MealItemInput[];
 }
 
 export type RecipeSource = 'kaggle' | 'user';

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "backend-local", "runtimeExecutable": "/private/tmp/claude-501/-Users-wojtek--claude-spares-spare-LUy3fW/6ed9235a-d1bb-4066-b76a-59477615f622/scratchpad/run-backend.sh", "runtimeArgs": [], "port": 8000 },
+    { "name": "frontend", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "frontend", "start"], "port": 4200 }
+  ]
+}

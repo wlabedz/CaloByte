@@ -97,6 +97,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Ostrzeżenia: architecture/ci-cd.md ma nieaktualny `code_sha` (3f3aa87, zmiana w 752fccb sprzed tego brancha); poza zakresem trybu PR, do zwykłego `ingest code`.
 - Uwagi: `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-11-28] ingest code (PR) | feat/password-meals
+- Zmienione: entities/meals.md i entities/meal_items.md (tabele, migracja `f73a65ade9cb`, API `/meals`, `parse-ai`, AddMeal; `sources` + `schemas.py`, `routers/meals.py`, `meal_parser.py`, widoki), entities/users.md (`password_hash`, sesje, `AuthResponse`, usunięty `GET /users`, cele dzienne z `daily_targets`), architecture/backend.md (hasła scrypt, `auth_sessions`, Bearer zamiast `X-User-Id`, router `meals`, `meal_parser.py`, testy; `sources` + `meal_parser.py`, `test_meals_api.py`), architecture/frontend.md (`authInterceptor`, `HttpMealRepository`, AddMeal, Pulpit i Historia z API, Profil z hasłem), architecture/database.md (migracja 4, nowe tabele i klucze), entities/products.md i entities/recipes.md (nagłówek Bearer), entities/recipe_items.md (tylko `code_sha`). `code_sha` 2926dc8.
+- Pytania: Q-001, Q-002, Q-007, Q-008, Q-009 bez zmiany statusu, kontekst uzupełniony o rozwiązania tymczasowe z kodu
+- Uwagi: autor PR (2026-11-28): hasło, bo logowanie samym e-mailem „bez sensu”; widok dodawania posiłków i Pulpit z prawdziwych danych. Bez dostępu do Miro, więc karteczki pytań nie zostały zaktualizowane. `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07

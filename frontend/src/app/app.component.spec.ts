@@ -44,7 +44,10 @@ describe('AppComponent', () => {
   });
 
   it('redirects unknown paths to the dashboard', async () => {
-    localStorage.setItem('calobyte.activeUser', JSON.stringify({ id: 'u1', name: 'Anna Nowak' }));
+    localStorage.setItem(
+      'calobyte.activeUser',
+      JSON.stringify({ id: 'u1', name: 'Anna Nowak', token: 'tok-1' }),
+    );
     await RouterTestingHarness.create('/nie-ma-takiej-strony');
 
     expect(TestBed.inject(Router).url).toBe('/dashboard');

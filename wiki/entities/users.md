@@ -1,8 +1,8 @@
 ---
 title: Encja users
-sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/migrations/versions/, raw/github/prs/PR-0017.md, backend/app.py, backend/auth.py, frontend/src/app/core/data/http-user-repository.ts, frontend/src/app/core/active-user.service.ts, frontend/src/app/features/profile/profile.component.ts]
-code_sha: c7e0981
-updated: 2026-11-11
+sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/migrations/versions/, raw/github/prs/PR-0017.md, backend/app.py, backend/auth.py, frontend/src/app/core/data/http-user-repository.ts, frontend/src/app/core/active-user.service.ts, frontend/src/app/features/profile/profile.component.ts, backend/nutrition.py, backend/routers/meals.py]
+code_sha: 2926dc8
+updated: 2026-11-28
 ---
 
 # Encja users
@@ -26,12 +26,17 @@ Model `User` (`backend/models.py:40`), tabela `users` z migracji `61ac7f2698e4` 
 | `activity` | enum `activity_level` | sedentary / light / moderate / active / very_active, domyślnie moderate |
 | `sex` | enum `sex` | male / female / other, domyślnie male (dodane w #11 jako test CD) |
 | `bmi` | numeric(4,1) | kolumna wyliczana w bazie: `weight_kg / (height_cm/100)^2` |
+| `password_hash` | varchar(255) | scrypt z solą (`scrypt$N$r$p$sól$hash`); nullable dla kont sprzed haseł (migracja `f73a65ade9cb`) |
 | `created_at`, `updated_at` | timestamptz | `now()` |
 
-API: `GET /users`, `POST /users` (409 przy zajętym emailu), schematy `UserCreate`/`UserOut` w `backend/schemas.py`. Od `feat/email-login` jest logowanie samym e-mailem: `POST /auth/login` (404 dla nieznanego adresu) i `GET /auth/me`, a zalogowanego backend rozpoznaje po nagłówku `X-User-Id` (`backend/auth.py`, zob. [backend](../architecture/backend.md)). Front: `HttpUserRepository` (`createUser`, `login`, `me`) i widok Profil, który bez logowania pokazuje logowanie i zakładanie konta, a po zalogowaniu opis profilu i „Wyloguj”. Listy profili do wyboru już nie ma. `users.id` jest właścicielem przepisów i produktów użytkownika (`recipes.user_id`, `products.user_id`). Walidacja formularza odwzorowuje `UserCreate`, w tym e-mail z kropką w domenie jak `EmailStr`. Cele dzienne front bierze nadal z `MealRepository.getTargets()`, zob. [architecture/frontend](../architecture/frontend.md).
+API (od `feat/password-meals`): `POST /users` (201, 409 przy zajętym e-mailu) zakłada konto z hasłem (`UserCreate.password`, 8–128 znaków) i od razu loguje, zwracając `AuthResponse` (`token` + `user`). `POST /auth/login` przyjmuje e-mail i hasło; zły e-mail i złe hasło dają ten sam 401 „Nieprawidłowy e-mail lub hasło.”. Konto bez hasła (sprzed tej zmiany) ustawia hasło przy pierwszym logowaniu. `POST /auth/logout` (204) kasuje sesję, `GET /auth/me` zwraca profil. Publiczny `GET /users` usunięto. Sesje są w tabeli `auth_sessions` (skrót SHA-256 losowego tokenu, `user_id` z `CASCADE`, ważność 30 dni), a zalogowanego backend rozpoznaje po nagłówek `Authorization: Bearer <token>` (`backend/auth.py`, zob. [backend](../architecture/backend.md)).
+
+**Cele dzienne** (`GET /auth/me/targets`, `nutrition.daily_targets`): nie są zapisywane, tylko liczone z profilu. Kcal = BMR z wzoru Mifflin-St Jeor (offset płci: +5 mężczyzna, −161 kobieta, −78 inna) × współczynnik aktywności (1,2–1,9). Podział energii: 20% białko, 30% tłuszcze, 50% węglowodany (4/9/4 kcal na gram). Wynik w liczbach całkowitych, bez błonnika.
+
+Front: `HttpUserRepository` (`createUser`, `login`, `logout`, `me`), `ActiveUserService` trzyma `{ id, name, email, token }`, a widok Profil ma logowanie z hasłem i zakładanie konta z hasłem i jego powtórzeniem. `users.id` jest właścicielem przepisów, produktów i [posiłków](meals.md). Walidacja formularza odwzorowuje `UserCreate`, w tym e-mail z kropką w domenie jak `EmailStr`.
 
 ## Rozbieżności
 
-- Miro: cele dzienne (`daily_*_target`). Kod: dane antropometryczne, bez celów. [Q-001](../questions.md#q-001)
+- Miro: cele dzienne (`daily_*_target`) jako pola użytkownika. Kod: cele liczone z profilu wzorem Mifflin-St Jeor i podziałem 20/30/50, bez możliwości ustawienia własnych (autor PR, 2026-11-28). Czy to zgodne z wymaganiami, rozstrzyga analityk. [Q-001](../questions.md#q-001)
 - Brak `username`. Jest `name` + `surname`.
-- Logowanie jest bez hasła: wystarczy znać czyjś e-mail, żeby działać jako ta osoba, a `GET /users` dalej pokazuje wszystkim pełne dane kont (front go już nie używa). Decyzja zespołu na czas projektu (autor PR, 2026-11-11); czy potrzebne jest prawdziwe uwierzytelnianie, rozstrzyga analityk. [Q-009](../questions.md#q-009)
+- Uwierzytelnianie (hasło + token sesji) wykracza poza Miro, które nie wspomina o logowaniu; zespół uznał, że bez hasła nie ma sensu (autor PR, 2026-11-28). Konto sprzed haseł może przejąć pierwsza osoba, która zaloguje się jego e-mailem. [Q-009](../questions.md#q-009)

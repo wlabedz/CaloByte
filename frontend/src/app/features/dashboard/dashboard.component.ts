@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { MealRepository } from '../../core/data/meal-repository';
@@ -11,7 +12,7 @@ import { MacroProgressComponent } from '../../shared/macro-progress/macro-progre
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, DecimalPipe, MacroProgressComponent],
+  imports: [DatePipe, DecimalPipe, MacroProgressComponent, RouterLink],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,7 +40,12 @@ export class DashboardComponent {
   protected readonly totals = computed(() => sumMacros(this.todayMeals()));
 
   constructor() {
-    forkJoin({ targets: this.repository.getTargets(), meals: this.repository.getMeals() })
+    const start = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+    forkJoin({
+      targets: this.repository.getTargets(),
+      meals: this.repository.getMeals({ from: start, to: end }),
+    })
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: ({ targets, meals }) => {

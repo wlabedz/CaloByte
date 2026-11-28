@@ -12,6 +12,13 @@ export const routes: Routes = [
       import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
   },
   {
+    path: 'meals/new',
+    title: 'Dodaj posiłek · CaloByte',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/add-meal/add-meal.component').then((m) => m.AddMealComponent),
+  },
+  {
     path: 'history',
     title: 'Historia · CaloByte',
     canActivate: [authGuard],

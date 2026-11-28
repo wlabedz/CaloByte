@@ -6,21 +6,22 @@ import { catchError, throwError } from 'rxjs';
 import { API_URL } from '../../environments/api-url';
 import { ActiveUserService } from './active-user.service';
 
-export const USER_ID_HEADER = 'X-User-Id';
-
 /**
- * Dokleja id zalogowanego użytkownika do zapytań do naszego API. Gdy backend go nie zna
- * (401, np. konto usunięte), wylogowuje i odsyła na stronę logowania.
+ * Dokleja token sesji zalogowanego użytkownika do zapytań do naszego API. Gdy backend go nie
+ * przyjmie (401: sesja wygasła, wylogowano gdzie indziej, konto usunięte), wylogowuje
+ * i odsyła na stronę logowania.
  */
-export const userIdInterceptor: HttpInterceptorFn = (request, next) => {
+export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith(API_URL)) {
     return next(request);
   }
   const activeUser = inject(ActiveUserService);
   const router = inject(Router);
   const user = activeUser.user();
-  const withUser = user ? request.clone({ setHeaders: { [USER_ID_HEADER]: user.id } }) : request;
-  return next(withUser).pipe(
+  const withToken = user
+    ? request.clone({ setHeaders: { Authorization: `Bearer ${user.token}` } })
+    : request;
+  return next(withToken).pipe(
     catchError((error: unknown) => {
       if (user && error instanceof HttpErrorResponse && error.status === 401) {
         activeUser.logout();

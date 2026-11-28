@@ -56,6 +56,8 @@ class User(Base):
     sex: Mapped[Sex] = mapped_column(
         Enum(Sex, name="sex"), server_default=Sex.male.value
     )
+    # NULL for accounts created before passwords existed; the first login sets it (auth.py).
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     bmi: Mapped[Decimal] = mapped_column(
         Numeric(4, 1),
         Computed("weight_kg / ((height_cm / 100) ^ 2)", persisted=True),
@@ -200,4 +202,84 @@ class RecipeItem(Base):
 
     __table_args__ = (
         CheckConstraint("weight_g > 0", name="recipe_item_weight_pos"),
+    )
+
+
+class AuthSession(Base):
+    """Login session; the client sends the raw token, only its SHA-256 is stored."""
+
+    __tablename__ = "auth_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped["User"] = relationship()
+
+
+class MealType(enum.Enum):
+    breakfast = "breakfast"
+    lunch = "lunch"
+    dinner = "dinner"
+
+
+class Meal(Base):
+    __tablename__ = "meals"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    meal_type: Mapped[MealType] = mapped_column(Enum(MealType, name="meal_type"))
+    eaten_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Sums of the items, computed by the API on save (routers/meals.py).
+    total_kcal: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    total_protein: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    total_fat: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    total_carbs: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    total_fiber: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    raw_prompt: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    items: Mapped[list["MealItem"]] = relationship(
+        back_populates="meal",
+        order_by="MealItem.position",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (Index("meals_user_eaten_idx", "user_id", "eaten_at"),)
+
+
+class MealItem(Base):
+    __tablename__ = "meal_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    meal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("meals.id", ondelete="CASCADE"))
+    ingredient_name: Mapped[str] = mapped_column(String(200))
+    weight_g: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    kcal: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    protein: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    fat: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    carbs: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    fiber: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    position: Mapped[int] = mapped_column(Integer)
+
+    meal: Mapped["Meal"] = relationship(back_populates="items")
+
+    __table_args__ = (
+        CheckConstraint("weight_g > 0", name="meal_item_weight_pos"),
+        CheckConstraint(
+            "kcal >= 0 AND protein >= 0 AND fat >= 0 AND carbs >= 0 AND fiber >= 0",
+            name="meal_item_macros_nonneg",
+        ),
     )

@@ -5,9 +5,9 @@ import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from
 import { provideRouter, withHashLocation } from '@angular/router';
 
 import { routes } from './app.routes';
-import { userIdInterceptor } from './core/user-id.interceptor';
+import { authInterceptor } from './core/auth.interceptor';
 import { HttpUserRepository } from './core/data/http-user-repository';
-import { InMemoryMealRepository } from './core/data/in-memory-meal-repository';
+import { HttpMealRepository } from './core/data/http-meal-repository';
 import { HttpProductRepository } from './core/data/http-product-repository';
 import { HttpRecipeRepository } from './core/data/http-recipe-repository';
 import { MealRepository } from './core/data/meal-repository';
@@ -23,10 +23,9 @@ export const appConfig: ApplicationConfig = {
     // Adresy w postaci /#/history: GitHub Pages zna tylko index.html,
     // więc odświeżenie podstrony bez hasha kończyłoby się błędem 404.
     provideRouter(routes, withHashLocation()),
-    provideHttpClient(withFetch(), withInterceptors([userIdInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     { provide: LOCALE_ID, useValue: 'pl' },
-    // Dane przykładowe do czasu podpięcia API — klient HTTP podmienia tylko ten provider.
-    { provide: MealRepository, useClass: InMemoryMealRepository },
+    { provide: MealRepository, useClass: HttpMealRepository },
     { provide: RecipeRepository, useClass: HttpRecipeRepository },
     { provide: ProductRepository, useClass: HttpProductRepository },
     { provide: UserRepository, useClass: HttpUserRepository },

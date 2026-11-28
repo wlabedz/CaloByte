@@ -75,7 +75,10 @@ describe('RecipeFormComponent', () => {
   };
 
   beforeEach(() => {
-    localStorage.setItem('calobyte.activeUser', JSON.stringify({ id: 'me', name: 'Ja Testowy' }));
+    localStorage.setItem(
+      'calobyte.activeUser',
+      JSON.stringify({ id: 'me', name: 'Ja Testowy', token: 'tok-1' }),
+    );
     for (const fn of [get, create, update, search, createProduct]) {
       fn.mockReset();
     }

@@ -45,7 +45,7 @@ describe('ChatWidgetComponent', () => {
         { provide: ChatService, useValue: { send } },
       ],
     });
-    TestBed.inject(ActiveUserService).select(buildUser({ id: 'u1' }));
+    TestBed.inject(ActiveUserService).select(buildUser({ id: 'u1' }), 'tok-1');
   });
 
   afterEach(() => localStorage.clear());

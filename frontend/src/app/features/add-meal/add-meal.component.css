@@ -1,0 +1,200 @@
+.back-link {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--primary-strong);
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.stack {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.items {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.item-head,
+.item-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 2.5fr) repeat(6, minmax(3.5rem, 1fr)) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.item-head {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.cell {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell:focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: 0;
+}
+
+.cell.ng-invalid.ng-touched {
+  border-color: var(--danger);
+}
+
+.cell-wrap {
+  display: grid;
+  min-width: 0;
+}
+
+.cell-label {
+  display: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.row-error {
+  grid-column: 1 / -1;
+}
+
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.search {
+  display: grid;
+  flex: 1 1 16rem;
+}
+
+.search-results {
+  display: grid;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  list-style: none;
+}
+
+.search-results button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-results button:hover {
+  background: var(--primary-soft);
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.link-button {
+  padding: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--primary-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.macros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+.macros dt {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.macros dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.secondary {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .item-head {
+    display: none;
+  }
+
+  /* Na telefonie: nazwa w całej szerokości, liczby po trzy w rzędzie. */
+  .item-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .name-cell {
+    grid-column: 1 / -1;
+  }
+
+  .cell-label {
+    display: block;
+  }
+}

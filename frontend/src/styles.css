@@ -188,6 +188,28 @@ button {
   font-size: 0.8125rem;
 }
 
+.field-hint {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.field textarea {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.field textarea:focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: 0;
+}
+
 .button {
   padding: 0.625rem 1.25rem;
   border: 0;

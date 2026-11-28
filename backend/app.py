@@ -1,23 +1,38 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from auth import CurrentUser
+from auth import (
+    BearerToken,
+    CurrentUser,
+    create_session,
+    delete_session,
+    hash_password,
+    verify_password,
+)
 from chat import AIServiceError, run_chat
 from db import get_db
 from models import User
-from routers import products, recipes
-from schemas import ChatRequest, ChatResponse, LoginRequest, UserCreate, UserOut
+from routers import meals, products, recipes
+from schemas import (
+    AuthResponse,
+    ChatRequest,
+    ChatResponse,
+    LoginRequest,
+    UserCreate,
+    UserOut,
+)
 
 DbSession = Annotated[Session, Depends(get_db)]
 
 app = FastAPI()
 app.include_router(products.router)
 app.include_router(recipes.router)
+app.include_router(meals.router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -45,14 +60,12 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/users", response_model=list[UserOut])
-def list_users(db: DbSession):
-    return db.scalars(select(User).order_by(User.created_at)).all()
-
-
-@app.post("/users", response_model=UserOut, status_code=201)
+@app.post("/users", response_model=AuthResponse, status_code=201)
 def create_user(data: UserCreate, db: DbSession):
-    user = User(**data.model_dump())
+    """Registration; the new account is logged in straight away."""
+    user = User(
+        **data.model_dump(exclude={"password"}), password_hash=hash_password(data.password)
+    )
     db.add(user)
     try:
         db.commit()
@@ -60,15 +73,30 @@ def create_user(data: UserCreate, db: DbSession):
         db.rollback()
         raise HTTPException(409, "User with this email already exists") from None
     db.refresh(user)
-    return user
+    return AuthResponse(token=create_session(db, user), user=user)
 
 
-@app.post("/auth/login", response_model=UserOut)
+@app.post("/auth/login", response_model=AuthResponse)
 def login(data: LoginRequest, db: DbSession):
     user = db.scalar(select(User).where(func.lower(User.email) == data.email.lower()))
+    # One message for an unknown e-mail and a wrong password, so accounts can't be probed.
+    invalid = HTTPException(401, "Nieprawidłowy e-mail lub hasło.")
     if user is None:
-        raise HTTPException(404, "Nie ma konta z tym adresem e-mail.")
-    return user
+        raise invalid
+    if user.password_hash is None:
+        # Accounts from before passwords: the first login sets the password.
+        user.password_hash = hash_password(data.password)
+        db.commit()
+    elif not verify_password(data.password, user.password_hash):
+        raise invalid
+    return AuthResponse(token=create_session(db, user), user=user)
+
+
+@app.post("/auth/logout", status_code=204)
+def logout(token: BearerToken, db: DbSession):
+    if token is not None:
+        delete_session(db, token)
+    return Response(status_code=204)
 
 
 @app.get("/auth/me", response_model=UserOut)

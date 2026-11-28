@@ -14,12 +14,23 @@ import { EMPTY, catchError, distinctUntilChanged, map, of, switchMap } from 'rxj
 
 import { ActiveUserService } from '../../core/active-user.service';
 import { UserRepository } from '../../core/data/user-repository';
-import { ACTIVITY_LABELS, ActivityLevel, NewUser, SEX_LABELS, Sex, User } from '../../core/models';
+import {
+  ACTIVITY_LABELS,
+  ActivityLevel,
+  AuthSession,
+  Registration,
+  SEX_LABELS,
+  Sex,
+  User,
+} from '../../core/models';
 import { toDayKey } from '../../core/nutrition';
 import { ToastService } from '../../core/toast.service';
 
 /** Jak `EmailStr` w backendzie: domena musi zawierać kropkę (`a@b` zostałby odrzucony z 422). */
 const EMAIL_WITH_DOMAIN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Jak `UserCreate.password` w backendzie. */
+export const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
 
 @Component({
   selector: 'app-profile',
@@ -49,9 +60,11 @@ export class ProfileComponent {
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
-  /** Logowanie bez hasła: wystarczy e-mail istniejącego konta. */
+  protected readonly minPasswordLength = MIN_PASSWORD_LENGTH;
+
   protected readonly loginForm = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email, Validators.pattern(EMAIL_WITH_DOMAIN)]],
+    password: ['', Validators.required],
   });
 
   // Ograniczenia jak w UserCreate (backend/schemas.py), żeby błędy wyłapać przed wysłaniem.
@@ -78,9 +91,23 @@ export class ProfileComponent {
     ],
     activity: ['moderate' as ActivityLevel, Validators.required],
     sex: ['' as Sex | '', Validators.required],
+    password: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(MIN_PASSWORD_LENGTH),
+        Validators.maxLength(MAX_PASSWORD_LENGTH),
+      ],
+    ],
+    password_confirm: ['', [Validators.required, matchesPassword]],
   });
 
   constructor() {
+    // Zmiana hasła po wpisaniu powtórzenia musi ponownie sprawdzić zgodność.
+    this.form.controls.password.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.form.controls.password_confirm.updateValueAndValidity());
+
     // Po zalogowaniu (także po odświeżeniu strony) dociągamy pełny profil z backendu.
     toObservable(this.activeUser.user)
       .pipe(
@@ -108,8 +135,8 @@ export class ProfileComponent {
     return !!control && control.invalid && control.touched;
   }
 
-  protected isLoginInvalid(): boolean {
-    const control = this.loginForm.controls.email;
+  protected isLoginInvalid(field: 'email' | 'password'): boolean {
+    const control = this.loginForm.controls[field];
     return control.invalid && control.touched;
   }
 
@@ -120,9 +147,10 @@ export class ProfileComponent {
     }
     this.loggingIn.set(true);
     this.loginError.set(null);
-    this.users.login(this.loginForm.getRawValue().email.trim()).subscribe({
-      next: (user) => {
-        this.activeUser.select(user);
+    const { email, password } = this.loginForm.getRawValue();
+    this.users.login(email.trim(), password).subscribe({
+      next: ({ user, token }: AuthSession) => {
+        this.activeUser.select(user, token);
         this.loginForm.reset();
         this.loggingIn.set(false);
         this.toasts.show({ message: `Witaj, ${user.name}!` });
@@ -131,8 +159,8 @@ export class ProfileComponent {
       error: (error: HttpErrorResponse) => {
         this.loggingIn.set(false);
         this.loginError.set(
-          error.status === 404
-            ? 'Nie ma konta z tym adresem e-mail. Załóż je poniżej.'
+          error.status === 401
+            ? 'Nieprawidłowy e-mail lub hasło.'
             : 'Nie udało się zalogować. Spróbuj ponownie.',
         );
       },
@@ -140,6 +168,8 @@ export class ProfileComponent {
   }
 
   protected logout(): void {
+    // Sesję kończymy też w backendzie; lokalnie wylogowujemy od razu, bez czekania na odpowiedź.
+    this.users.logout().subscribe({ error: () => undefined });
     this.activeUser.logout();
     this.toasts.show({ message: 'Wylogowano.' });
   }
@@ -151,10 +181,12 @@ export class ProfileComponent {
     }
     this.saving.set(true);
     this.saveError.set(null);
-    // Po walidacji żadne pole nie jest puste, więc wartość ma już kształt NewUser.
-    this.users.createUser(this.form.getRawValue() as NewUser).subscribe({
-      next: (user) => {
-        this.activeUser.select(user);
+    // Po walidacji żadne pole nie jest puste, więc wartość ma już kształt Registration.
+    const { password_confirm, ...registration } = this.form.getRawValue();
+    void password_confirm; // Tylko do sprawdzenia w formularzu, backend go nie dostaje.
+    this.users.createUser(registration as Registration).subscribe({
+      next: ({ user, token }: AuthSession) => {
+        this.activeUser.select(user, token);
         this.form.reset();
         this.saving.set(false);
         this.toasts.show({
@@ -186,6 +218,12 @@ function rejectsField(error: HttpErrorResponse, field: string): boolean {
     Array.isArray(detail) &&
     detail.some((issue) => Array.isArray(issue?.loc) && issue.loc.includes(field))
   );
+}
+
+/** Powtórzone hasło musi być takie samo jak `password` z tej samej grupy. */
+function matchesPassword(control: AbstractControl<string>): ValidationErrors | null {
+  const password = control.parent?.get('password')?.value;
+  return control.value && control.value !== password ? { mismatch: true } : null;
 }
 
 function notInFuture(control: AbstractControl<string>): ValidationErrors | null {

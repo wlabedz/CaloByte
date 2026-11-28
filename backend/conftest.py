@@ -77,6 +77,22 @@ def make_user(db_session):
 
 
 @pytest.fixture
-def auth(make_user):
-    """Nagłówek zalogowanego użytkownika (logowanie e-mailem, bez hasła)."""
-    return {"X-User-Id": str(make_user().id)}
+def headers_for(db_session):
+    """Nagłówek z tokenem nowej sesji danego użytkownika."""
+    from auth import create_session
+
+    def make(user):
+        return {"Authorization": f"Bearer {create_session(db_session, user)}"}
+
+    return make
+
+
+@pytest.fixture
+def auth_user(make_user):
+    return make_user()
+
+
+@pytest.fixture
+def auth(auth_user, headers_for):
+    """Nagłówek zalogowanego użytkownika `auth_user`."""
+    return headers_for(auth_user)
