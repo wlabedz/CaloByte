@@ -1,7 +1,7 @@
 ---
 title: Encja recipes
 sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas_catalog.py, backend/routers/recipes.py, backend/catalog_service.py, backend/nutrition.py, backend/recipe_search.py, backend/migrations/versions/, backend/seed/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/recipes/, backend/auth.py]
-code_sha: 2926dc8
+code_sha: 88becd4
 updated: 2026-11-28
 ---
 
@@ -33,7 +33,7 @@ Miro nie ma encji przepisu. W modelu danych są tylko `users`, `meals` i `meal_i
 
 **Seed:** `backend/seed/recipes.csv` (1090 wierszy), ładowany przez `python -m seed` (upsert po `(source, external_id)`, `RecipeSource.kaggle`). CSV powstaje jednorazowo ze skryptu `backend/seed/prepare.py` z pliku Kaggle. Działanie seeda: [backend](../architecture/backend.md).
 
-**Frontend:** typy `RecipeSummary`, `RecipeDetail`, `RecipeInput` w `frontend/src/app/core/models.ts`; `RecipeRepository` → `HttpRecipeRepository` w `core/data/`; widoki lista, szczegóły i formularz w `features/recipes/`, zob. [frontend](../architecture/frontend.md). Formularz liczy podgląd makr lustrzaną funkcją `recipePerServing` (`core/nutrition.ts`), a zapisuje tylko `product_id` i wagę. Edycja przepisu z katalogu albo cudzego przekierowuje na szczegóły, a „Edytuj” i „Usuń” widzi tylko autor. Filtr „Moje” na liście wysyła `mine=true`.
+**Frontend:** typy `RecipeSummary`, `RecipeDetail`, `RecipeInput` w `frontend/src/app/core/models.ts`; `RecipeRepository` → `HttpRecipeRepository` w `core/data/`; widoki lista, szczegóły i formularz w `features/recipes/`, zob. [frontend](../architecture/frontend.md). Formularz liczy podgląd makr lustrzaną funkcją `recipePerServing` (`core/nutrition.ts`), a zapisuje tylko `product_id` i wagę. Edycja przepisu z katalogu albo cudzego przekierowuje na szczegóły, a „Edytuj” i „Usuń” widzi tylko autor. Filtr „Moje” na liście wysyła `mine=true`. Każdy przepis (także z katalogu i cudzy) ma na stronie „Dodaj do dziennika”, które otwiera AddMeal z jedną porcją, a w AddMeal przepisy da się też wyszukać; zob. [meals](meals.md).
 
 ## Rozbieżności
 

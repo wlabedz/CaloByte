@@ -1,7 +1,7 @@
 ---
 title: Encja meal_items
 sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/features/add-meal/]
-code_sha: 2926dc8
+code_sha: 88becd4
 updated: 2026-11-28
 ---
 
@@ -17,7 +17,7 @@ Pola: `id`, `meal_id` (FK → [meals](meals.md)), `ingredient_name`, `weight_g`,
 
 **API:** składniki przychodzą w `MealIn.items` (`MealItemIn`) i wracają w `MealOut.items`. Osobnych endpointów nie ma.
 
-**Frontend:** `MealItem` w `core/models.ts`. W AddMeal składniki pochodzą z `parse-ai`, z wyszukiwarki katalogu produktów (100 g) albo są dopisywane ręcznie. Zmiana gramatury przelicza makro proporcjonalnie (na bazie wartości na gram), a ręcznie poprawione makro staje się nową bazą.
+**Frontend:** `MealItem` w `core/models.ts`. W AddMeal składniki pochodzą z `parse-ai`, z wyszukiwarki katalogu produktów (100 g), z porcji przepisu (składniki przepisu użytkownika podzielone przez liczbę porcji albo jeden wiersz z makro na porcję dla przepisu z katalogu, bez wagi) albo są dopisywane ręcznie. Zmiana gramatury przelicza makro proporcjonalnie (na bazie wartości na gram), a ręcznie poprawione makro staje się nową bazą.
 
 ## Rozbieżności
 

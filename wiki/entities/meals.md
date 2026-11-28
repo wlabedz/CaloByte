@@ -1,7 +1,7 @@
 ---
 title: Encja meals
 sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/routers/meals.py, backend/meal_parser.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/add-meal/, frontend/src/app/features/dashboard/]
-code_sha: 2926dc8
+code_sha: 88becd4
 updated: 2026-11-28
 ---
 
@@ -25,7 +25,7 @@ Endpointy z planu: `GET /meals` (z filtrami i paginacją w wariancie twistu: `?p
 - `POST /meals/parse-ai`: opis posiłku (do 2000 znaków) idzie do Gemini (`meal_parser.py`, ten sam model i klient co czat), który zwraca JSON ze schematu: nazwę i składniki z gramaturą i makro. Nic nie zapisuje; wynik użytkownik poprawia w AddMeal. Błąd Gemini albo niepoprawna odpowiedź dają 502.
 - `GET /auth/me/targets`: cele dzienne zalogowanego, zob. [users](users.md).
 
-**Frontend:** interfejs `Meal` w `core/models.ts` z `items: MealItem[]`, polskie etykiety w `MEAL_TYPE_LABELS`. `MealRepository` → `HttpMealRepository` (`getTargets`, `getMeals(range?)`, `createMeal`, `deleteMeal`, `parseMeal`); dane przykładowe usunięto. Pulpit pobiera tylko dzisiejsze posiłki (lokalna północ do północy), Historia wszystkie. Nowy widok **AddMeal** (`/#/meals/new`), zob. [frontend](../architecture/frontend.md).
+**Frontend:** interfejs `Meal` w `core/models.ts` z `items: MealItem[]`, polskie etykiety w `MEAL_TYPE_LABELS`. `MealRepository` → `HttpMealRepository` (`getTargets`, `getMeals(range?)`, `createMeal`, `deleteMeal`, `parseMeal`); dane przykładowe usunięto. Pulpit pobiera tylko dzisiejsze posiłki (lokalna północ do północy), Historia wszystkie. Nowy widok **AddMeal** (`/#/meals/new`), zob. [frontend](../architecture/frontend.md). Posiłek można złożyć także z porcji [przepisu](recipes.md): składniki trafiają do `meal_items` jako kopia, bez powiązania z przepisem.
 
 Testy: `backend/test_meals_api.py` (10, Gemini podmienione).
 
@@ -33,4 +33,5 @@ Testy: `backend/test_meals_api.py` (10, Gemini podmienione).
 
 - `meal_type` ma w kodzie tylko trzy wartości, jak w Miro, bez przekąsek. Nie wiadomo, czy to celowe. [Q-007](../questions.md#q-007)
 - Sumy `total_*` są w kodzie wyliczane przez backend ze składników przy zapisie (autor PR, 2026-11-28), więc posiłek bez składników nie da się zapisać. Czy tak ma być według wymagań, rozstrzyga analityk. [Q-008](../questions.md#q-008)
+- Posiłek nie pamięta, z którego przepisu powstał (brak `recipe_id`); Miro nie przewiduje przepisów.
 - Brak paginacji i filtru `min_kcal` z twistu oraz `GET /meals/stats`. Nie ma edycji posiłku (`PUT`), tylko dodawanie i usuwanie.
