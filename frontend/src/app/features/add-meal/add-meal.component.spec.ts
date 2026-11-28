@@ -1,13 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { MealRepository } from '../../core/data/meal-repository';
+import { buildRecipeDetail, buildRecipeSummary } from '../../../testing/recipe-fixtures';
 import { ProductRepository } from '../../core/data/product-repository';
+import { RecipeRepository } from '../../core/data/recipe-repository';
 import { MealEstimate } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
-import { AddMealComponent, mealTypeAt } from './add-meal.component';
+import { AddMealComponent, mealTypeAt, recipePortion } from './add-meal.component';
 
 const ESTIMATE: MealEstimate = {
   name: 'Owsianka z bananem',
@@ -32,6 +34,86 @@ const ESTIMATE: MealEstimate = {
     },
   ],
 };
+
+/** Przepis użytkownika na 2 porcje: składniki z wagami. */
+const USER_RECIPE = buildRecipeDetail({
+  id: 'r-user',
+  name: 'Kurczak z ryżem',
+  source: 'user',
+  user_id: 'me',
+  servings: 2,
+  items: [
+    {
+      product_id: 'p1',
+      product_name: 'Pierś z kurczaka',
+      weight_g: 300,
+      kcal: 330,
+      protein: 69,
+      fat: 3.6,
+      carbs: 0,
+      fiber: 0,
+    },
+    {
+      product_id: 'p2',
+      product_name: 'Ryż biały',
+      weight_g: 150,
+      kcal: 195,
+      protein: 4.1,
+      fat: 0.5,
+      carbs: 42.3,
+      fiber: 0.6,
+    },
+  ],
+});
+
+/** Przepis z katalogu: tylko makro na porcję, bez składników z wagami. */
+const KAGGLE_RECIPE = buildRecipeDetail({ id: 'r-kaggle', name: 'Zupa dyniowa', kcal: 320 });
+
+const recipeList = vi.fn();
+const recipeGet = vi.fn();
+
+function recipeRepositoryMock() {
+  return { provide: RecipeRepository, useValue: { list: recipeList, get: recipeGet } };
+}
+
+describe('recipePortion', () => {
+  it('divides a user recipe into one serving of its ingredients', () => {
+    expect(recipePortion(USER_RECIPE)).toEqual([
+      {
+        ingredient_name: 'Pierś z kurczaka',
+        weight_g: 150,
+        kcal: 165,
+        protein: 34.5,
+        fat: 1.8,
+        carbs: 0,
+        fiber: 0,
+      },
+      {
+        ingredient_name: 'Ryż biały',
+        weight_g: 75,
+        kcal: 97.5,
+        protein: 2.1,
+        fat: 0.3,
+        carbs: 21.2,
+        fiber: 0.3,
+      },
+    ]);
+  });
+
+  it('turns a catalog recipe into one serving without a weight', () => {
+    expect(recipePortion(KAGGLE_RECIPE)).toEqual([
+      {
+        ingredient_name: 'Zupa dyniowa (1 porcja)',
+        weight_g: null,
+        kcal: 320,
+        protein: 18.5,
+        fat: 12.25,
+        carbs: 35,
+        fiber: 6.5,
+      },
+    ]);
+  });
+});
 
 describe('AddMealComponent', () => {
   const parseMeal = vi.fn();
@@ -70,12 +152,15 @@ describe('AddMealComponent', () => {
   beforeEach(async () => {
     parseMeal.mockReset();
     createMeal.mockReset();
+    recipeList.mockReset();
+    recipeGet.mockReset();
     await TestBed.configureTestingModule({
       imports: [AddMealComponent],
       providers: [
         provideRouter([]),
         { provide: MealRepository, useValue: { parseMeal, createMeal } },
         { provide: ProductRepository, useValue: { search: () => of([]) } },
+        recipeRepositoryMock(),
       ],
     }).compileComponents();
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -177,5 +262,66 @@ describe('AddMealComponent', () => {
     await fixture.whenStable();
 
     expect(element.querySelectorAll('.item-row')).toHaveLength(1);
+  });
+
+  it('adds one serving of a recipe picked from the search', async () => {
+    recipeList.mockReturnValue(
+      of({ items: [buildRecipeSummary({ id: 'r-user', name: 'Kurczak z ryżem' })], total: 1 }),
+    );
+    recipeGet.mockReturnValue(of(USER_RECIPE));
+
+    type('[aria-label="Szukaj w przepisach"]', 'kurczak');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await fixture.whenStable();
+    clickButton('Kurczak z ryżem');
+    await fixture.whenStable();
+
+    expect(recipeList).toHaveBeenCalledWith({ q: 'kurczak', page: 1, limit: 8 });
+    expect(recipeGet).toHaveBeenCalledWith('r-user');
+    expect(element.querySelectorAll('.item-row')).toHaveLength(2);
+    expect(input('[aria-label="Składnik 1: waga w gramach"]').value).toBe('150');
+    expect(input('#meal-name').value).toBe('Kurczak z ryżem');
+    expect(element.querySelector('.macros')?.textContent).toContain('263 kcal');
+  });
+
+  it('asks for the serving weight of a catalog recipe and keeps its macros', async () => {
+    recipeList.mockReturnValue(of({ items: [buildRecipeSummary({ id: 'r-kaggle' })], total: 1 }));
+    recipeGet.mockReturnValue(of(KAGGLE_RECIPE));
+
+    type('[aria-label="Szukaj w przepisach"]', 'zupa');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await fixture.whenStable();
+    clickButton('Przepis r-kaggle');
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role="status"]')?.textContent).toContain('wpisz wagę');
+    type('[aria-label="Składnik 1: waga w gramach"]', '350');
+    await fixture.whenStable();
+    expect(input('[aria-label="Składnik 1: kalorie"]').value).toBe('320');
+  });
+});
+
+describe('AddMealComponent opened from a recipe', () => {
+  it('adds the recipe given in ?recipe=', async () => {
+    recipeGet.mockReset();
+    recipeGet.mockReturnValue(of(USER_RECIPE));
+    await TestBed.configureTestingModule({
+      imports: [AddMealComponent],
+      providers: [
+        provideRouter([]),
+        { provide: MealRepository, useValue: {} },
+        { provide: ProductRepository, useValue: { search: () => of([]) } },
+        recipeRepositoryMock(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ recipe: 'r-user' }) } },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AddMealComponent);
+    await fixture.whenStable();
+
+    expect(recipeGet).toHaveBeenCalledWith('r-user');
+    expect(fixture.nativeElement.querySelectorAll('.item-row')).toHaveLength(2);
   });
 });

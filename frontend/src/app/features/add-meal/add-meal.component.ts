@@ -10,7 +10,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   EMPTY,
   Subject,
@@ -24,6 +24,7 @@ import {
 
 import { MealRepository } from '../../core/data/meal-repository';
 import { ProductRepository } from '../../core/data/product-repository';
+import { RecipeRepository } from '../../core/data/recipe-repository';
 import {
   MEAL_TYPE_LABELS,
   MealEstimate,
@@ -31,6 +32,8 @@ import {
   MealItemInput,
   MealType,
   Product,
+  RecipeDetail,
+  RecipeSummary,
 } from '../../core/models';
 import { MacroTotals } from '../../core/nutrition';
 import { ToastService } from '../../core/toast.service';
@@ -39,6 +42,7 @@ const MACROS = ['kcal', 'protein', 'fat', 'carbs', 'fiber'] as const;
 const MAX_ITEMS = 50;
 const SEARCH_DEBOUNCE_MS = 250;
 const MIN_QUERY_LENGTH = 2;
+const RECIPE_RESULTS = 8;
 
 type ItemGroup = FormGroup<{
   ingredient_name: FormControl<string>;
@@ -69,6 +73,40 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+/** Wiersz formularza: waga może być pusta, gdy trzeba ją dopiero wpisać. */
+type ItemDraft = Omit<MealItemInput, 'weight_g'> & { weight_g: number | null };
+
+/**
+ * Jedna porcja przepisu jako składniki posiłku. Przepis użytkownika ma składniki z wagami,
+ * więc dzielimy je przez liczbę porcji. Przepis z katalogu (Kaggle) ma tylko makro na porcję,
+ * bez wag, więc staje się jednym wierszem z pustą wagą do uzupełnienia.
+ */
+export function recipePortion(recipe: RecipeDetail): ItemDraft[] {
+  const servings = recipe.servings > 0 ? recipe.servings : 1;
+  if (recipe.items.length > 0) {
+    return recipe.items.map((item) => ({
+      ingredient_name: item.product_name,
+      weight_g: round1(item.weight_g / servings),
+      kcal: round1(item.kcal / servings),
+      protein: round1(item.protein / servings),
+      fat: round1(item.fat / servings),
+      carbs: round1(item.carbs / servings),
+      fiber: round1(item.fiber / servings),
+    }));
+  }
+  return [
+    {
+      ingredient_name: `${recipe.name} (1 porcja)`,
+      weight_g: null,
+      kcal: recipe.kcal,
+      protein: recipe.protein,
+      fat: recipe.fat,
+      carbs: recipe.carbs,
+      fiber: recipe.fiber,
+    },
+  ];
+}
+
 @Component({
   selector: 'app-add-meal',
   imports: [DecimalPipe, ReactiveFormsModule, RouterLink],
@@ -79,6 +117,7 @@ function round1(value: number): number {
 export class AddMealComponent {
   private readonly meals = inject(MealRepository);
   private readonly products = inject(ProductRepository);
+  private readonly recipes = inject(RecipeRepository);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -102,6 +141,10 @@ export class AddMealComponent {
   protected readonly submitted = signal(false);
   protected readonly searchResults = signal<Product[]>([]);
   private readonly search$ = new Subject<string>();
+  protected readonly recipeResults = signal<RecipeSummary[]>([]);
+  protected readonly recipeMessage = signal<string | null>(null);
+  protected readonly recipeError = signal<string | null>(null);
+  private readonly recipeSearch$ = new Subject<string>();
 
   protected readonly description = new FormControl('', {
     nonNullable: true,
@@ -148,6 +191,29 @@ export class AddMealComponent {
         takeUntilDestroyed(),
       )
       .subscribe((results) => this.searchResults.set(results));
+
+    this.recipeSearch$
+      .pipe(
+        debounceTime(SEARCH_DEBOUNCE_MS),
+        distinctUntilChanged(),
+        filter((query) => query.length >= MIN_QUERY_LENGTH),
+        switchMap((query) =>
+          this.recipes.list({ q: query, page: 1, limit: RECIPE_RESULTS }).pipe(
+            catchError(() => {
+              this.recipeResults.set([]);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((page) => this.recipeResults.set(page.items));
+
+    // „Dodaj do dziennika” na stronie przepisu otwiera ten widok z ?recipe=<id>.
+    const recipeId = inject(ActivatedRoute).snapshot.queryParamMap.get('recipe');
+    if (recipeId) {
+      this.loadRecipe(recipeId);
+    }
   }
 
   /** Wysyła opis do LLM i zastępuje listę składników jego szacunkiem. */
@@ -214,6 +280,45 @@ export class AddMealComponent {
     this.searchResults.set([]);
   }
 
+  protected onRecipeSearch(event: Event): void {
+    const query = (event.target as HTMLInputElement).value.trim();
+    if (query.length < MIN_QUERY_LENGTH) {
+      this.recipeResults.set([]);
+    }
+    this.recipeSearch$.next(query);
+  }
+
+  protected pickRecipe(recipe: RecipeSummary, input: HTMLInputElement): void {
+    input.value = '';
+    this.recipeResults.set([]);
+    this.loadRecipe(recipe.id);
+  }
+
+  /** Dokłada do posiłku jedną porcję przepisu (lista z wyszukiwarki nie ma składników). */
+  private loadRecipe(id: string): void {
+    this.recipeError.set(null);
+    this.recipes.get(id).subscribe({
+      next: (recipe) => this.applyRecipe(recipe),
+      error: () => this.recipeError.set('Nie udało się wczytać przepisu. Spróbuj ponownie.'),
+    });
+  }
+
+  private applyRecipe(recipe: RecipeDetail): void {
+    const rows = recipePortion(recipe);
+    for (const row of rows.slice(0, Math.max(0, MAX_ITEMS - this.items.length))) {
+      this.addItem(row);
+    }
+    if (!this.form.controls.name.value.trim()) {
+      this.form.controls.name.setValue(recipe.name);
+    }
+    this.recipeMessage.set(
+      recipe.items.length > 0
+        ? `Dodano 1 porcję przepisu „${recipe.name}”. Więcej niż porcja? Popraw gramatury.`
+        : `Dodano 1 porcję przepisu „${recipe.name}”. Przepis z katalogu nie ma wag składników, ` +
+            'więc wpisz wagę swojej porcji.',
+    );
+  }
+
   protected removeItem(index: number): void {
     this.items.removeAt(index);
   }
@@ -264,7 +369,7 @@ export class AddMealComponent {
     });
   }
 
-  private addItem(item?: MealItemInput): void {
+  private addItem(item?: ItemDraft): void {
     const macro = (value: number | undefined) =>
       this.fb.control<number | null>(value ?? null, [
         Validators.required,

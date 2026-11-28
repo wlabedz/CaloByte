@@ -16,8 +16,11 @@
         }
       </p>
     </div>
-    @if (isOwner(r)) {
-      <div class="actions">
+    <div class="actions">
+      <a class="button eat-link" routerLink="/meals/new" [queryParams]="{ recipe: r.id }">
+        Dodaj do dziennika
+      </a>
+      @if (isOwner(r)) {
         <a class="edit-link" [routerLink]="['/recipes', r.id, 'edit']">Edytuj</a>
         <button
           type="button"
@@ -28,8 +31,8 @@
         >
           Usuń
         </button>
-      </div>
-    }
+      }
+    </div>
   </header>
 
   <section class="card" aria-labelledby="macros-heading">
