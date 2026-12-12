@@ -60,7 +60,7 @@ Wiki aktualizujemy raz na PR, w tym samym PR co kod. Hook `.claude/hooks/wiki-be
 2. `gh pr list --repo wlabedz/CaloByte --state merged --limit 30 --json number,title,author,mergedAt,body,headRefName,files,commits,reviews,mergeCommit`. Weź PR-y z `number > last_pr`, rosnąco. Jeśli wszystkie 30 zwróconych mają `number > last_pr`, pobierz kolejne strony przez `gh api` / `--search "merged:<data>"`, aż trafisz na `last_pr`; nie pomijaj PR-ów po cichu.
 3. Każdy PR zapisz do `raw/github/prs/PR-NNNN.md` (numer dopełniony do 4 cyfr): nagłówek z tytułem, potem autor, `mergedAt`, branch, opis (body), lista commitów (`oid` 7 znaków + nagłówek), lista plików z `+/-`, review (autor, stan, treść).
 4. W `wiki/changelog.md` dodaj wpis na górze, według wzorca. Pole „Co” opisuje zmianę w działaniu aplikacji, nie listę plików. Kamień milowy przypisz według `wiki/milestones.md`; jeśli brak dat, wpisz `?`. Jeśli wpis z tym numerem `#N` już istnieje, nie dodawaj go ponownie.
-5. Zaktualizuj albo utwórz strony, których dotyczą zmienione pliki: `backend/*` → `architecture/backend.md`, `backend/migrations/*`, `db.py`, `models.py` → `architecture/database.md` i `entities/*`, `frontend/*` → `architecture/frontend.md`, `.github/workflows/*` → `architecture/ci-cd.md`. Ustaw `code_sha` na merge commit najnowszego PR-a (`git rev-parse --short` dla `mergeCommit`, a gdy go brak, `git rev-parse --short HEAD`).
+5. Zaktualizuj albo utwórz strony, których dotyczą zmienione pliki: `backend/*` → `architecture/backend.md`, `backend/migrations/*`, `backend/calobyte/core/db.py`, `backend/calobyte/*/models.py` → `architecture/database.md` i `entities/*`, `frontend/*` → `architecture/frontend.md`, `.github/workflows/*` → `architecture/ci-cd.md`. Ustaw `code_sha` na merge commit najnowszego PR-a (`git rev-parse --short` dla `mergeCommit`, a gdy go brak, `git rev-parse --short HEAD`).
 6. Stan: `last_pr` = najwyższy przetworzony numer.
 
 ## ingest miro
@@ -78,7 +78,7 @@ Wiki aktualizujemy raz na PR, w tym samym PR co kod. Hook `.claude/hooks/wiki-be
 
 1. `HEAD=$(git rev-parse --short HEAD)`. Strona jest nieaktualna, gdy `git diff --quiet <code_sha> HEAD -- <pliki z sources spoza raw/ i wiki/>` zwraca kod ≠ 0. Same commity wiki nie czynią strony nieaktualną. Strona, której `sources` po odfiltrowaniu nie zawierają plików kodu, nie powinna mieć `code_sha`; usuń go i zapisz w log.md.
 2. Dla każdej: `git diff <code_sha>..HEAD -- <pliki z sources, które nie są w raw/>`. Jeśli diff jest pusty, niczego nie zmieniaj (także `code_sha`). W przeciwnym razie przeczytaj zmienione pliki, zaktualizuj „Stan w kodzie” oraz „Rozbieżności” i ustaw `code_sha` na `git log -1 --format=%h -- <pliki kodu z sources>`. Przed `ingest code` zapytaj, czy zaktualizować lokalny `main` (`git fetch`), jeśli branch jest za nim.
-3. Strony encji muszą odzwierciedlać `backend/models.py` i migracje w `backend/migrations/versions/`. Jeśli encja z Miro nie ma tabeli, napisz to wprost w „Stan w kodzie”.
+3. Strony encji muszą odzwierciedlać `backend/calobyte/*/models.py` i migracje w `backend/migrations/versions/`. Jeśli encja z Miro nie ma tabeli, napisz to wprost w „Stan w kodzie”.
 4. Stan: `last_code_sha` = `git log -1 --format=%h -- backend frontend .github` (ostatni commit z kodem, nie commit wiki).
 
 ## lint
