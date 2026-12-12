@@ -94,6 +94,16 @@ Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 🔗 PR
 -->
 
+### LOG 015 · 2026-12-12 · Plan na kolejne dni
+
+Historia pokazywała tylko to, co już zjedzone. Doszedł plan na najbliższy tydzień: każdy dzień z zaplanowanymi posiłkami, sumą kalorii względem celu i linkiem do zaplanowania kolejnego.
+
+- 👤 **Konrad:** wybór zadania, przegląd zmian
+- 🤖 **AI:** propozycja, żeby zaplanowany posiłek był zwykłym posiłkiem z przyszłą datą (bez zmian w bazie), pomoc przy implementacji, testach i sprawdzeniu widoku na zrzutach ekranu
+- 🏗️ **Architektura:** logika planu w `core/planning.ts`; „Dodaj posiłek” przyjmuje datę w adresie (`?date=`) i po zapisie planu wraca do Historii
+- 🔧 **Poprawki:** przyszłe dni nie trafiają już do listy minionych dni
+- 🔗 PR w przygotowaniu
+
 ### LOG 014 · 2026-12-12 · Porządki w backendzie
 
 Backend był jednym katalogiem pełnym plików. Podzieliliśmy go według funkcji, poprawiliśmy kilka błędów i spisaliśmy zasady, których pilnuje CI.

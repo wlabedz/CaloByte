@@ -1,7 +1,7 @@
 ---
 title: Encja meals
-sources: [raw/miro/2026-11-07-board.md, backend/calobyte/meals/models.py, backend/calobyte/meals/schemas.py, backend/calobyte/meals/router.py, backend/calobyte/meals/service.py, backend/calobyte/meals/parser.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/add-meal/, frontend/src/app/features/dashboard/]
-code_sha: 34b5ecd
+sources: [raw/miro/2026-11-07-board.md, backend/calobyte/meals/models.py, backend/calobyte/meals/schemas.py, backend/calobyte/meals/router.py, backend/calobyte/meals/service.py, backend/calobyte/meals/parser.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/add-meal/, frontend/src/app/features/dashboard/, frontend/src/app/features/history/]
+code_sha: 96294ad
 updated: 2026-12-12
 ---
 
@@ -25,7 +25,7 @@ Endpointy z planu: `GET /meals` (z filtrami i paginacją w wariancie twistu: `?p
 - `POST /meals/parse-ai`: opis posiłku (do 2000 znaków) idzie do Gemini (`calobyte/meals/parser.py`, ten sam model i klient co czat), który zwraca JSON ze schematu: nazwę i składniki z gramaturą i makro. Nic nie zapisuje; wynik użytkownik poprawia w AddMeal. Błąd Gemini albo niepoprawna odpowiedź dają 502.
 - `GET /auth/me/targets`: cele dzienne zalogowanego, zob. [users](users.md).
 
-**Frontend:** interfejs `Meal` w `core/models.ts` z `items: MealItem[]`, polskie etykiety w `MEAL_TYPE_LABELS`. `MealRepository` → `HttpMealRepository` (`getTargets`, `getMeals(range?)`, `createMeal`, `deleteMeal`, `parseMeal`); dane przykładowe usunięto. Pulpit pobiera tylko dzisiejsze posiłki (lokalna północ do północy), Historia wszystkie. Nowy widok **AddMeal** (`/#/meals/new`), zob. [frontend](../architecture/frontend.md). Posiłek można złożyć także z porcji [przepisu](recipes.md): składniki trafiają do `meal_items` jako kopia, bez powiązania z przepisem.
+**Frontend:** interfejs `Meal` w `core/models.ts` z `items: MealItem[]`, polskie etykiety w `MEAL_TYPE_LABELS`. `MealRepository` → `HttpMealRepository` (`getTargets`, `getMeals(range?)`, `createMeal`, `deleteMeal`, `parseMeal`); dane przykładowe usunięto. Pulpit pobiera tylko dzisiejsze posiłki (lokalna północ do północy), Historia wszystkie. **Plan:** zaplanowany posiłek to zwykły rekord `meals` z `eaten_at` w przyszłości (backend przyjmuje daty do 2100 r.); nie ma osobnego statusu ani kolumny. AddMeal przyjmuje dzień z adresu (`?date=YYYY-MM-DD`). Nowy widok **AddMeal** (`/#/meals/new`), zob. [frontend](../architecture/frontend.md). Posiłek można złożyć także z porcji [przepisu](recipes.md): składniki trafiają do `meal_items` jako kopia, bez powiązania z przepisem.
 
 Testy: `backend/tests/test_meals_api.py` (13, Gemini podmienione).
 
