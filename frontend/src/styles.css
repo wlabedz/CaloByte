@@ -23,6 +23,19 @@
   --macro-carbs: light-dark(#9333ea, #c084fc);
   --macro-fiber: light-dark(#0f766e, #2dd4bf);
 
+  /*
+   * Wypełnienia wykresów (Statystyki). W jasnym motywie to tokeny makro; w ciemnym o krok
+   * ciemniejsze, bo duże pola w odcieniach --macro-* mają za wysoką jasność (OKLCH L > 0,70)
+   * i przytłaczają resztę. Zestaw przechodzi test rozróżnialności przy daltonizmie (ΔE ≥ 16).
+   */
+  --chart-protein: light-dark(#2563eb, #3b82f6);
+  --chart-fat: light-dark(#d97706, #d97706);
+  --chart-carbs: light-dark(#9333ea, #a855f7);
+  /* Pory posiłków po kolei: jeden odcień zieleni, śniadanie najbliżej tła, kolacja najdalej. */
+  --chart-breakfast: light-dark(#6fbf8a, #2f7a49);
+  --chart-lunch: light-dark(#2e8b4f, #4cbb6f);
+  --chart-dinner: light-dark(#174d2b, #9be0b0);
+
   /* Elementy „odwrócone” względem strony, np. powiadomienia */
   --inverse-bg: light-dark(#18221b, #e5ece6);
   --inverse-text: light-dark(#f4f6f1, #0f1411);

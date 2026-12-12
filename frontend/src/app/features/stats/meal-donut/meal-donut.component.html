@@ -1,0 +1,58 @@
+<div class="donut" role="img" [attr.aria-label]="summary()">
+  <svg
+    [attr.width]="size"
+    [attr.height]="size"
+    [attr.viewBox]="'0 0 ' + size + ' ' + size"
+    aria-hidden="true"
+    focusable="false"
+    (pointerleave)="activeType.set(null)"
+  >
+    <g [attr.transform]="'rotate(-90 ' + center + ' ' + center + ')'" [class.has-active]="active()">
+      @for (arc of arcs(); track arc.type) {
+        <circle
+          class="slice"
+          [class]="arc.type"
+          [class.active]="arc.type === activeType()"
+          [attr.cx]="center"
+          [attr.cy]="center"
+          [attr.r]="radius"
+          [attr.stroke-width]="thickness"
+          [attr.stroke-dasharray]="arc.dasharray"
+          [attr.stroke-dashoffset]="arc.dashoffset"
+          (pointerenter)="activeType.set(arc.type)"
+        />
+      }
+    </g>
+  </svg>
+
+  <div class="center" aria-hidden="true">
+    @if (active(); as active) {
+      <strong>{{ active.share | percent: '1.0-0' }}</strong>
+      <span>{{ active.label }}</span>
+    } @else {
+      <strong>{{ totalMeals() }}</strong>
+      <span>{{ totalMeals() | i18nPlural: mealCountLabels }}</span>
+    }
+  </div>
+</div>
+
+<ul class="legend">
+  @for (arc of arcs(); track arc.type) {
+    <li
+      [class]="arc.type"
+      [class.active]="arc.type === activeType()"
+      tabindex="0"
+      (pointerenter)="activeType.set(arc.type)"
+      (pointerleave)="activeType.set(null)"
+      (focus)="activeType.set(arc.type)"
+      (blur)="activeType.set(null)"
+    >
+      <span class="legend-name">{{ arc.label }}</span>
+      <strong class="legend-share">{{ arc.share | percent: '1.0-0' }}</strong>
+      <span class="legend-detail">
+        {{ arc.kcal | number: '1.0-0' }} kcal · {{ arc.mealCount }}
+        {{ arc.mealCount | i18nPlural: mealCountLabels }}
+      </span>
+    </li>
+  }
+</ul>
