@@ -102,7 +102,7 @@ Na wąskim ekranie linki nagłówka zawijały się do kilku wierszy. Zastąpiło
 - 🤖 **AI:** pomoc przy implementacji i testach
 - 🏗️ **Architektura:** menu działa tylko poniżej 760 px (CSS); zamyka się po wyborze pozycji, kliknięciu poza nagłówkiem i klawiszem Escape
 - 🔧 **Poprawki:** —
-- 🔗 PR _(numer po utworzeniu)_
+- 🔗 [#47](https://github.com/wlabedz/CaloByte/pull/47)
 
 ### LOG 010 · 2026-11-28 · Powiedz, co jadłeś
 
