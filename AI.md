@@ -102,7 +102,7 @@ Po wdrożeniu nowej wersji przycisk „Dodaj posiłek” w karcie otwartej wcze�
 - 🤖 **AI:** pomoc przy diagnozie i poprawce z testami
 - 🏗️ **Architektura:** przy błędzie ładowania modułu router przeładowuje stronę od razu na docelowy widok; drugi taki błąd w ciągu 10 s już nie przeładowuje, żeby nie było pętli
 - 🔧 **Poprawki:** przejście do leniwie ładowanych widoków po deployu
-- 🔗 PR w przygotowaniu
+- 🔗 [#49](https://github.com/wlabedz/CaloByte/pull/49)
 
 ### LOG 014 · 2026-12-12 · Porządki w backendzie
 
