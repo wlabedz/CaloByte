@@ -2,10 +2,11 @@ import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import localePl from '@angular/common/locales/pl';
 import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter, withHashLocation } from '@angular/router';
+import { provideRouter, withHashLocation, withNavigationErrorHandler } from '@angular/router';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth.interceptor';
+import { reloadOnStaleChunk } from './core/stale-chunk';
 import { HttpUserRepository } from './core/data/http-user-repository';
 import { HttpMealRepository } from './core/data/http-meal-repository';
 import { HttpProductRepository } from './core/data/http-product-repository';
@@ -22,7 +23,12 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // Adresy w postaci /#/history: GitHub Pages zna tylko index.html,
     // więc odświeżenie podstrony bez hasha kończyłoby się błędem 404.
-    provideRouter(routes, withHashLocation()),
+    // Po deployu stara karta nie znajdzie starych chunków: przeładuj ją (core/stale-chunk.ts).
+    provideRouter(
+      routes,
+      withHashLocation(),
+      withNavigationErrorHandler((error) => void reloadOnStaleChunk(error)),
+    ),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     { provide: LOCALE_ID, useValue: 'pl' },
     { provide: MealRepository, useClass: HttpMealRepository },
