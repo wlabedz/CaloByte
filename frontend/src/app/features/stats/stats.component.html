@@ -1,0 +1,154 @@
+<header class="page-header">
+  <p class="eyebrow">Statystyki</p>
+  <h1 class="page-title">Jak Ci idzie</h1>
+</header>
+
+<div class="toggle" role="group" aria-label="Zakres statystyk">
+  @for (option of rangeOptions; track option) {
+    <button
+      type="button"
+      [class.active]="rangeDays() === option"
+      [attr.aria-pressed]="rangeDays() === option"
+      (click)="setRange(option)"
+    >
+      {{ option }} dni
+    </button>
+  }
+</div>
+
+@if (errorMessage(); as message) {
+  <p class="alert" role="alert">{{ message }}</p>
+} @else if (targets() && days(); as days) {
+  <div class="content" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
+    <section class="tiles" aria-label="Podsumowanie">
+      <div class="card tile">
+        <p class="tile-label">Średnio dziennie</p>
+        @if (average(); as average) {
+          <p class="tile-value">{{ average.kcal | number: '1.0-0' }} kcal</p>
+          <p class="tile-note">
+            {{ averagePercent() }}% celu {{ targets()!.kcal | number: '1.0-0' }} kcal
+          </p>
+        } @else {
+          <p class="tile-value">—</p>
+          <p class="tile-note">Brak zakończonych dni z wpisami</p>
+        }
+      </div>
+      <div class="card tile">
+        <p class="tile-label">Dni w normie</p>
+        <p class="tile-value">{{ daysOnTarget() }} z {{ finishedCount() }}</p>
+        <p class="tile-note">Kalorie w granicach ±{{ tolerancePercent }}% celu</p>
+      </div>
+      <div class="card tile">
+        <p class="tile-label">Dni z wpisami</p>
+        <p class="tile-value">{{ loggedDays().length }} z {{ days.length }}</p>
+        <p class="tile-note">W wybranym zakresie, z dzisiejszym</p>
+      </div>
+    </section>
+
+    @if (loggedDays().length > 0) {
+      <section class="card">
+        <h2 class="section-title">Kalorie dziennie</h2>
+        <app-kcal-chart [days]="days" [target]="targets()!.kcal" />
+      </section>
+
+      <section class="card split">
+        <h2 class="section-title">Skąd pochodzi energia</h2>
+        <p class="section-note">
+          Udział białka, tłuszczów i węglowodanów w kaloriach z makroskładników.
+        </p>
+
+        <div class="split-rows">
+          @for (row of splitRows(); track row.label) {
+            <div class="split-row">
+              <span class="split-label">{{ row.label }}</span>
+              <div class="split-bar" role="img" [attr.aria-label]="splitLabel(row)">
+                @for (macro of macros; track macro.key) {
+                  @if (row.split[macro.key] > 0) {
+                    <span
+                      class="segment"
+                      [class]="macro.key"
+                      [style.flex-grow]="row.split[macro.key]"
+                      [title]="macro.label + ': ' + (row.split[macro.key] | percent: '1.0-0')"
+                    >
+                      @if (showShare(row.split[macro.key])) {
+                        {{ row.split[macro.key] | percent: '1.0-0' }}
+                      }
+                    </span>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <ul class="legend">
+          @for (macro of macros; track macro.key) {
+            <li [class]="macro.key">
+              {{ macro.label }}
+              @if (loggedAverage(); as logged) {
+                <span class="legend-value">
+                  średnio {{ logged[macro.key] | number: '1.0-0' }} g / cel
+                  {{ targets()![macro.key] | number: '1.0-0' }} g
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (mealTypes().length > 0) {
+        <section class="card">
+          <h2 class="section-title">Kalorie według posiłków</h2>
+          <p class="section-note">
+            Jaka część kalorii z wybranego zakresu przypada na każdą porę dnia.
+          </p>
+          <app-meal-donut [slices]="mealTypes()" />
+        </section>
+      }
+
+      <details class="card table-view">
+        <summary>Tabela dni</summary>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Dzień</th>
+                <th scope="col">Kalorie</th>
+                <th scope="col">% celu</th>
+                <th scope="col">Białko</th>
+                <th scope="col">Tłuszcze</th>
+                <th scope="col">Węglowodany</th>
+                <th scope="col">Błonnik</th>
+                <th scope="col">Posiłki</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (day of tableDays(); track day.date) {
+                <tr [class.empty]="day.mealCount === 0">
+                  <th scope="row">
+                    <time [attr.datetime]="day.date">{{ day.date | date: 'EEE, d.MM' }}</time>
+                  </th>
+                  @if (day.mealCount > 0) {
+                    <td>{{ day.totals.kcal | number: '1.0-0' }} kcal</td>
+                    <td>{{ percentOf(day.totals.kcal, targets()!.kcal) }}%</td>
+                    <td>{{ day.totals.protein | number: '1.0-0' }} g</td>
+                    <td>{{ day.totals.fat | number: '1.0-0' }} g</td>
+                    <td>{{ day.totals.carbs | number: '1.0-0' }} g</td>
+                    <td>{{ day.totals.fiber | number: '1.0-0' }} g</td>
+                    <td>{{ day.mealCount }}</td>
+                  } @else {
+                    <td colspan="7">Brak wpisów</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    } @else {
+      <p class="empty-state">Brak posiłków w wybranym zakresie.</p>
+    }
+  </div>
+} @else {
+  <p class="status" role="status">Wczytywanie…</p>
+}

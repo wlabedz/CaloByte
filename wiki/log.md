@@ -107,6 +107,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: bez zmian
 - Uwagi: autor PR (2026-11-28): wybieranie posiłku z dodanych przepisów. Bez dostępu do Miro. `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-12] ingest code (PR) | feat-stats-chart
+- Zmienione: architecture/frontend.md (widok Statystyki `/#/stats`: zakres 7/30/90 dni, kafelki, wykres słupkowy kalorii w SVG, rozkład energii z makro, wykres kołowy pór posiłków, tabela dni, `core/stats.ts`, tokeny `--chart-*`; responsywny nagłówek; trasa i kolejność menu; rozbieżność z planem twistu). `code_sha` 88becd4 → 0c744d0.
+- Pytania: bez zmian
+- Uwagi: autor PR (2026-12-12): statystyki „na froncie póki co”, `GET /meals/stats` zostaje dla backendu. Twist według podziału ról należy do Adama. `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07

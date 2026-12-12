@@ -1,0 +1,218 @@
+:host {
+  display: grid;
+  /* minmax(0, …): szerokość wykresu nie może rozpychać kolumny (SVG ma szerokość w px). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.page-header {
+  margin-bottom: 0;
+}
+
+.toggle {
+  display: inline-flex;
+  justify-self: start;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.toggle button {
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle button.active {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-weight: 600;
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  transition: opacity 150ms ease;
+}
+
+/* Przy zmianie zakresu zostaje poprzedni stan, przygaszony, bez skoku układu. */
+.content.refreshing {
+  opacity: 0.5;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.tile p {
+  margin: 0;
+}
+
+.tile-label,
+.tile-note {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.tile-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.section-title {
+  margin-bottom: 0.75rem;
+}
+
+.section-note {
+  margin: -0.5rem 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.split-rows {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.split-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.split-label {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* Wysoki pasek części całości: 28 px, 2 px przerwy w kolorze tła, 4 px zaokrąglenia. */
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.segment {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-left: 0.5rem;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--on-fill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.legend li::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.legend-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.protein {
+  --fill: var(--chart-protein);
+  --on-fill: #ffffff;
+}
+
+.fat {
+  --fill: var(--chart-fat);
+  --on-fill: #18221b;
+}
+
+.carbs {
+  --fill: var(--chart-carbs);
+  --on-fill: #ffffff;
+}
+
+.table-view summary {
+  color: var(--primary-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.table-scroll {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+thead th {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+tbody th {
+  font-weight: 500;
+}
+
+tr.empty td {
+  color: var(--text-muted);
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .split-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+}
