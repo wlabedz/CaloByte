@@ -102,7 +102,7 @@ Listy rozwijane miały systemową strzałkę, pola w Przepisach były niższe ni
 - 🤖 **AI:** wspólny styl pól w `styles.css`: wyraźniejsza ramka, hover, pierścień fokusu, czerwona ramka przy błędzie, wygląd pola zablokowanego, lista z cienkim szewronem, pola liczbowe bez strzałek przeglądarki, równa wysokość 44 px
 - 🏗️ **Architektura:** styl jest nałożony przez `:where()`, czyli z zerową specyficznością, więc układ z komponentów (szerokość, kompaktowe pola w tabeli składników) dalej wygrywa. Z AddMeal i trzech komponentów przepisów zniknęły tylko zduplikowane style pól
 - 🔧 **Poprawki:** ramka ma kontrast około 3:1 z tłem (wcześniej 1,3:1). Przy włączonym ograniczeniu animacji pola nie mają przejść. Na zrzucie ekranu fokus i błędy początkowo nie było widać, bo Chrome bez okna nie dokańcza przejść; kod był dobry
-- 🔗 PR _(w przygotowaniu)_
+- 🔗 [#46](https://github.com/wlabedz/CaloByte/pull/46)
 
 ### LOG 010 · 2026-11-28 · Powiedz, co jadłeś
 
