@@ -36,4 +36,4 @@ Wylosowany twist to **Statystyki z wykresem**: wykres w Angularze (chart.js / ng
 - Repo główne: https://github.com/wlabedz/CaloByte ([Q-004](questions.md#q-004)). Karteczka „GitHub” w Miro nadal linkuje https://github.com/pwjtd/CaloByte, więc link na tablicy trzeba poprawić.
 - Dataset posiłków: https://www.kaggle.com/datasets/thedevastator/better-recipes-for-a-better-life. Jest już używany: z datasetu pochodzi 1090 przepisów w katalogu ([entities/recipes](entities/recipes.md)), a kalorie są liczone, bo dataset ich nie zawiera.
 - API z posiłkami: https://calorieapi.com. Nieużywane; produkty pochodzą z USDA FoodData Central (domena publiczna), 108 pozycji ([entities/products](entities/products.md)).
-- Wymagane pliki repo wg Miro: `AI.md` (jak korzystano z AI), `README.md` (architektura, setup, linki prod). `AI.md` jeszcze nie istnieje.
+- Wymagane pliki repo wg Miro: `AI.md` (jak korzystano z AI), `README.md` (architektura, setup, linki prod). `AI.md` jest w repo (raport i dziennik projektu, od #44).

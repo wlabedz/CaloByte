@@ -41,7 +41,7 @@ AI bywa bardzo pewne siebie, także wtedy, gdy się myli. Dlatego ważne zasady 
 - **Pamięć projektu.** [Wiki](wiki/index.md) opisuje model danych, architekturę i decyzje. AI czyta ją, zanim zacznie zgadywać.
 - **Pytanie zamiast zgadywania.** Czego nie rozstrzyga ani kod, ani wiki, trafia na [listę pytań do analityka](wiki/questions.md).
 - **Strażnik wiki.** Zmiana w kodzie bez aktualizacji wiki nie przechodzi [kontroli w CI](.github/workflows/ci.yml). Claude Code dodatkowo [nie utworzy wtedy PR-a](.claude/hooks/wiki-before-pr.py).
-- **Testy.** Każdy PR do `main` uruchamia lint i testy: 87 funkcji testowych w backendzie i 137 we frontendzie. Testy backendu działają na prawdziwym Postgresie i [odmawiają startu](backend/tests/conftest.py) na bazie spoza lokalnego komputera.
+- **Testy.** Każdy PR do `main` uruchamia lint i testy: ponad 100 funkcji testowych w backendzie i ponad 150 we frontendzie. Testy backendu działają na prawdziwym Postgresie i [odmawiają startu](backend/tests/conftest.py) na bazie spoza lokalnego komputera.
 
 ## 🍽️ AI w aplikacji
 
@@ -85,7 +85,7 @@ Kod w dużej części pisze AI. Nasza praca to decydować, **co** ma powstać, *
 <!--
 Wzór wpisu:
 
-### LOG 011 · RRRR-MM-DD · Tytuł
+### LOG 015 · RRRR-MM-DD · Tytuł
 Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 👤 **Imię:** decyzje, poprawki, własny kod
 - 🤖 **AI:** co wygenerowało
@@ -93,6 +93,16 @@ Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 🔧 **Poprawki:** co było źle i co zmieniliśmy, także po review
 - 🔗 PR
 -->
+
+### LOG 014 · 2026-12-12 · Porządki w backendzie
+
+Backend był jednym katalogiem pełnym plików. Podzieliliśmy go według funkcji, poprawiliśmy kilka błędów i spisaliśmy zasady, których pilnuje CI.
+
+- 👤 **Piotr:** zauważył bałagan w plikach i zdecydował o podziale, zlecił code review osobnemu agentowi, poprosił o dobre praktyki i o zasady, które obowiązują ludzi i AI
+- 🤖 **AI:** propozycja układu, przeniesienie kodu, poprawki, testy i dokumentacja; dwa code review zrobili osobni agenci
+- 🏗️ **Architektura:** osobne pakiety na użytkowników, katalog, posiłki i czat. Zasady są w [AGENTS.md](backend/AGENTS.md), a większości pilnują testy. Z CQRS zrezygnowaliśmy, bo przy tej skali to tylko więcej kodu
+- 🔧 **Poprawki:** produkt zmienia tylko właściciel, czat wymaga logowania, błędne wartości dają czytelny błąd zamiast awarii. Review wykazało też, że zapis przepisu wysyłał osobne zapytanie dla każdego składnika, a test tego nie widział
+- 🔗 [#48](https://github.com/wlabedz/CaloByte/pull/48)
 
 ### LOG 010 · 2026-11-28 · Powiedz, co jadłeś
 
