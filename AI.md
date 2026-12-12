@@ -98,7 +98,7 @@ Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 
 Listy rozwijane miały systemową strzałkę, pola w Przepisach były niższe niż w Profilu, a ramki ledwo odróżniały się od tła. Każdy widok stylował pola po swojemu, więc wyglądały różnie.
 
-- 👤 **Konrad:** zgłoszenie („dropdowny wyglądają tragicznie”), decyzja o jednym wspólnym stylu zamiast poprawiania widoków po kolei
+- 👤 **Konrad:** zgłoszenie problemu z wyglądem pól, decyzja o jednym wspólnym stylu zamiast poprawiania widoków po kolei
 - 🤖 **AI:** wspólny styl pól w `styles.css`: wyraźniejsza ramka, hover, pierścień fokusu, czerwona ramka przy błędzie, wygląd pola zablokowanego, lista z cienkim szewronem, pola liczbowe bez strzałek przeglądarki, równa wysokość 44 px
 - 🏗️ **Architektura:** styl jest nałożony przez `:where()`, czyli z zerową specyficznością, więc układ z komponentów (szerokość, kompaktowe pola w tabeli składników) dalej wygrywa. Z AddMeal i trzech komponentów przepisów zniknęły tylko zduplikowane style pól
 - 🔧 **Poprawki:** ramka ma kontrast około 3:1 z tłem (wcześniej 1,3:1). Przy włączonym ograniczeniu animacji pola nie mają przejść. Na zrzucie ekranu fokus i błędy początkowo nie było widać, bo Chrome bez okna nie dokańcza przejść; kod był dobry
@@ -108,7 +108,7 @@ Listy rozwijane miały systemową strzałkę, pola w Przepisach były niższe ni
 
 Wylosowany twist „Statystyki z wykresem” dostaje część frontową: osobny widok ze średnimi, wykresem kalorii dzień po dniu, rozkładem energii z makro i wykresem kołowym pór posiłków. Przy okazji wyszło, że górne menu nie mieści się na telefonie.
 
-- 👤 **Konrad:** decyzja, żeby na razie liczyć statystyki na froncie („na froncie póki co”), prośba o wykres kołowy, zgłoszenie nieresponsywnego menu
+- 👤 **Konrad:** decyzja, żeby na razie liczyć statystyki na froncie, prośba o wykres kołowy, zgłoszenie nieresponsywnego menu
 - 🤖 **AI:** widok `/stats` z zakresem 7 / 30 / 90 dni, kafelkami, wykresem słupkowym w SVG (linia celu, tooltip myszą i strzałkami), paskiem rozkładu energii, donutem pór posiłków i tabelą dni; responsywne menu (drugi wiersz poniżej 760 px, siatka 3 × 2 na telefonie); testy
 - 🏗️ **Architektura:** statystyki liczy front z `GET /meals?from&to`; endpoint `GET /meals/stats` z planu twistu zostaje dla backendu (Adam), a widok da się na niego przepiąć. Wykresy bez biblioteki, więc bez nowych zależności. Kolory wykresów sprawdzone skryptem pod kątem daltonizmu i kontrastu w obu motywach
 - 🔧 **Poprawki:** wykres rozpychał stronę na telefonie (SVG o stałej szerokości w kolumnie `1fr`); pory posiłków dostały odcienie zieleni zamiast nowych barw, które myliłyby się z kolorami makro
