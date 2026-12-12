@@ -94,6 +94,16 @@ Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 🔗 PR
 -->
 
+### LOG 015 · 2026-12-12 · Przycisk, który nic nie robił
+
+Po wdrożeniu nowej wersji przycisk „Dodaj posiłek” w karcie otwartej wcześniej nie reagował. Stara karta próbowała pobrać pliki, których po deployu już nie było.
+
+- 👤 **Konrad:** zgłoszenie błędu z konsolą przeglądarki, przegląd zmian
+- 🤖 **AI:** pomoc przy diagnozie i poprawce z testami
+- 🏗️ **Architektura:** przy błędzie ładowania modułu router przeładowuje stronę od razu na docelowy widok; drugi taki błąd w ciągu 10 s już nie przeładowuje, żeby nie było pętli
+- 🔧 **Poprawki:** przejście do leniwie ładowanych widoków po deployu
+- 🔗 [#49](https://github.com/wlabedz/CaloByte/pull/49)
+
 ### LOG 014 · 2026-12-12 · Porządki w backendzie
 
 Backend był jednym katalogiem pełnym plików. Podzieliliśmy go według funkcji, poprawiliśmy kilka błędów i spisaliśmy zasady, których pilnuje CI.
