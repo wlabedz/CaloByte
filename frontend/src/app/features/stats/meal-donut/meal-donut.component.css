@@ -1,0 +1,105 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2rem;
+}
+
+.donut {
+  position: relative;
+  flex-shrink: 0;
+}
+
+svg {
+  display: block;
+}
+
+.slice {
+  fill: none;
+  stroke: var(--fill);
+  transition: opacity 120ms ease;
+}
+
+.has-active .slice:not(.active) {
+  opacity: 0.4;
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.center strong {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.center span {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.legend {
+  display: grid;
+  flex: 1 1 14rem;
+  max-width: 26rem;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  cursor: default;
+}
+
+.legend li::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.legend li.active {
+  background: var(--surface-muted);
+}
+
+.legend li:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.legend-share {
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-detail {
+  grid-column: 2 / -1;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pory dnia mają naturalną kolejność, więc jeden odcień zieleni od jasnego do ciemnego. */
+.breakfast {
+  --fill: var(--chart-breakfast);
+}
+
+.lunch {
+  --fill: var(--chart-lunch);
+}
+
+.dinner {
+  --fill: var(--chart-dinner);
+}
