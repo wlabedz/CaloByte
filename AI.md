@@ -85,7 +85,7 @@ Kod w dużej części pisze AI. Nasza praca to decydować, **co** ma powstać, *
 <!--
 Wzór wpisu:
 
-### LOG 012 · RRRR-MM-DD · Tytuł
+### LOG 013 · RRRR-MM-DD · Tytuł
 Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 👤 **Imię:** decyzje, poprawki, własny kod
 - 🤖 **AI:** co wygenerowało
@@ -94,7 +94,7 @@ Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 🔗 PR
 -->
 
-### LOG 011 · 2026-12-12 · Pola, które wyglądają jak pola
+### LOG 012 · 2026-12-12 · Pola, które wyglądają jak pola
 
 Listy rozwijane miały systemową strzałkę, pola w Przepisach były niższe niż w Profilu, a ramki ledwo odróżniały się od tła. Każdy widok stylował pola po swojemu, więc wyglądały różnie.
 
@@ -103,6 +103,16 @@ Listy rozwijane miały systemową strzałkę, pola w Przepisach były niższe ni
 - 🏗️ **Architektura:** styl jest nałożony przez `:where()`, czyli z zerową specyficznością, więc układ z komponentów (szerokość, kompaktowe pola w tabeli składników) dalej wygrywa. Z AddMeal i trzech komponentów przepisów zniknęły tylko zduplikowane style pól
 - 🔧 **Poprawki:** ramka ma kontrast około 3:1 z tłem (wcześniej 1,3:1). Przy włączonym ograniczeniu animacji pola nie mają przejść. Na zrzucie ekranu fokus i błędy początkowo nie było widać, bo Chrome bez okna nie dokańcza przejść; kod był dobry
 - 🔗 [#46](https://github.com/wlabedz/CaloByte/pull/46)
+
+### LOG 011 · 2026-12-12 · Twist: statystyki z wykresami
+
+Wylosowany twist „Statystyki z wykresem” dostaje część frontową: osobny widok ze średnimi, wykresem kalorii dzień po dniu, rozkładem energii z makro i wykresem kołowym pór posiłków. Przy okazji wyszło, że górne menu nie mieści się na telefonie.
+
+- 👤 **Konrad:** decyzja, żeby na razie liczyć statystyki na froncie („na froncie póki co”), prośba o wykres kołowy, zgłoszenie nieresponsywnego menu
+- 🤖 **AI:** widok `/stats` z zakresem 7 / 30 / 90 dni, kafelkami, wykresem słupkowym w SVG (linia celu, tooltip myszą i strzałkami), paskiem rozkładu energii, donutem pór posiłków i tabelą dni; responsywne menu (drugi wiersz poniżej 760 px, siatka 3 × 2 na telefonie); testy
+- 🏗️ **Architektura:** statystyki liczy front z `GET /meals?from&to`; endpoint `GET /meals/stats` z planu twistu zostaje dla backendu (Adam), a widok da się na niego przepiąć. Wykresy bez biblioteki, więc bez nowych zależności. Kolory wykresów sprawdzone skryptem pod kątem daltonizmu i kontrastu w obu motywach
+- 🔧 **Poprawki:** wykres rozpychał stronę na telefonie (SVG o stałej szerokości w kolumnie `1fr`); pory posiłków dostały odcienie zieleni zamiast nowych barw, które myliłyby się z kolorami makro
+- 🔗 [#45](https://github.com/wlabedz/CaloByte/pull/45)
 
 ### LOG 010 · 2026-11-28 · Powiedz, co jadłeś
 
