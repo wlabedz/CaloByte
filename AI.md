@@ -85,7 +85,7 @@ Kod w dużej części pisze AI. Nasza praca to decydować, **co** ma powstać, *
 <!--
 Wzór wpisu:
 
-### LOG 011 · RRRR-MM-DD · Tytuł
+### LOG 014 · RRRR-MM-DD · Tytuł
 Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 👤 **Imię:** decyzje, poprawki, własny kod
 - 🤖 **AI:** co wygenerowało
@@ -93,6 +93,16 @@ Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 🔧 **Poprawki:** co było źle i co zmieniliśmy, także po review
 - 🔗 PR
 -->
+
+### LOG 013 · 2026-12-12 · Menu na telefonie
+
+Na wąskim ekranie linki nagłówka zawijały się do kilku wierszy. Zastąpiło je menu rozwijane przyciskiem ☰.
+
+- 👤 **Konrad:** decyzja o menu rozwijanym zamiast zawijania, przegląd zmian
+- 🤖 **AI:** pomoc przy implementacji i testach
+- 🏗️ **Architektura:** menu działa tylko poniżej 760 px (CSS); zamyka się po wyborze pozycji, kliknięciu poza nagłówkiem i klawiszem Escape
+- 🔧 **Poprawki:** —
+- 🔗 PR _(numer po utworzeniu)_
 
 ### LOG 010 · 2026-11-28 · Powiedz, co jadłeś
 
