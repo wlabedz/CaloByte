@@ -128,6 +128,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: Q-005 bez zmiany statusu, kontekst uzupełniony o nowy układ katalogów
 - Uwagi: autor PR (2026-12-12): płaski katalog był nieczytelny, a zasady mają obowiązywać ludzi i AI pracujących nad backendem. Bez synchronizacji z Miro. `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-12] ingest code (PR) | fix-stale-chunks
+- Zmienione: architecture/frontend.md (przeładowanie starej karty, gdy po deployu brakuje leniwego chunka; `core/stale-chunk.ts`). Usunięta zdublowana linia `code_sha`; `code_sha` → 4b9ae97.
+- Pytania: bez zmian
+- Uwagi: `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07
