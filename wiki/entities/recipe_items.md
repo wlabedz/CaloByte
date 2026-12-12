@@ -1,8 +1,8 @@
 ---
 title: Encja recipe_items
-sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas_catalog.py, backend/routers/recipes.py, backend/catalog_service.py, backend/nutrition.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/features/recipes/recipe-form/]
-code_sha: 2926dc8
-updated: 2026-11-28
+sources: [raw/miro/2026-11-07-board.md, backend/calobyte/catalog/models.py, backend/calobyte/catalog/schemas.py, backend/calobyte/catalog/recipes_router.py, backend/calobyte/catalog/service.py, backend/calobyte/nutrition.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/features/recipes/recipe-form/]
+code_sha: 0228c3f
+updated: 2026-12-12
 ---
 
 # Encja recipe_items
@@ -15,12 +15,12 @@ Miro nie ma encji przepisu ani składnika przepisu. Najbliższa jest `meal_items
 
 ## Stan w kodzie
 
-**Tabela `recipe_items`** (`backend/models.py`, klasa `RecipeItem`; migracja `e677c7db66b7`):
+**Tabela `recipe_items`** (`backend/calobyte/catalog/models.py`, klasa `RecipeItem`; migracja `e677c7db66b7`):
 
 - Kolumny: `id` (UUID), `recipe_id` (FK → `recipes`, `ON DELETE CASCADE`), `product_id` (FK → `products`, `ON DELETE RESTRICT`), `weight_g` (`Numeric(7,2)`), `position` (kolejność w przepisie).
 - Ograniczenie: `CHECK weight_g > 0`. Brak unikalności `(recipe_id, product_id)`, więc ten sam produkt może wystąpić kilka razy.
 - Tabela nie ma własnych endpointów: składniki są częścią ciała `POST`/`PUT /recipes` (`items: [{product_id, weight_g}]`, 1–50 pozycji) i podmieniane w całości przy zapisie.
-- W odpowiedzi `RecipeItemOut` niesie `product_name` oraz makra przeliczone na podaną wagę (`item_macros` w `backend/nutrition.py`). Dla przepisów z Kaggle `items` jest puste.
+- W odpowiedzi `RecipeItemOut` niesie `product_name` oraz makra przeliczone na podaną wagę (`item_macros` w `backend/calobyte/nutrition.py`). Dla przepisów z Kaggle `items` jest puste.
 
 **Frontend:** `RecipeItem` i `RecipeItemInput` w `core/models.ts`. Formularz (`features/recipes/recipe-form/`) wyszukuje produkty, ma domyślną wagę dla nowej pozycji i pokazuje podgląd makr; przy edycji wartości na 100 g są odtwarzane z makr składnika, tylko na potrzeby podglądu.
 

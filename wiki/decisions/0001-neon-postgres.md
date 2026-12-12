@@ -1,8 +1,8 @@
 ---
 title: "0001: Neon Postgres + NullPool + Alembic"
-sources: [raw/miro/2026-11-07-board.md, raw/github/prs/PR-0010.md, raw/github/prs/PR-0011.md, backend/db.py]
-code_sha: 81d47cf
-updated: 2026-11-07
+sources: [raw/miro/2026-11-07-board.md, raw/github/prs/PR-0010.md, raw/github/prs/PR-0011.md, backend/calobyte/core/db.py]
+code_sha: 0228c3f
+updated: 2026-12-12
 ---
 
 # 0001: Neon Postgres + NullPool + Alembic

@@ -1,8 +1,8 @@
 ---
 title: CI/CD (GitHub Actions)
 sources: [raw/miro/2026-11-07-board.md, .github/workflows/ci.yml, .github/workflows/deploy-backend.yml, .github/workflows/deploy-frontend.yml, raw/github/prs/PR-0004.md, raw/github/prs/PR-0006.md, raw/github/prs/PR-0011.md, scripts/wiki_check.py, .claude/hooks/wiki-before-pr.py]
-code_sha: 3f3aa87
-updated: 2026-11-08
+code_sha: 0228c3f
+updated: 2026-12-12
 ---
 
 # CI/CD (GitHub Actions)
@@ -17,7 +17,7 @@ Są trzy workflow w `.github/workflows/`:
 
 | Workflow | Kiedy | Co robi |
 |---|---|---|
-| `ci.yml` | PR do `main` | **wiki**: `scripts/wiki_check.py --base origin/<base> --github` na commicie z brancha PR-a (`head.sha`, pełna historia). **backend** (Python 3.13): `pip install -r requirements-dev.txt` → `ruff check .` → `pytest --cov=.` (pokrycie całego `backend/`) z raportem w Step Summary. Job ma usługę `postgres:17` (baza `calobyte_test`, healthcheck `pg_isready`) i zmienne `CALOBYTE_TESTING`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED` wskazujące na nią. **frontend** (Node 24): `npm ci` → `npm run lint` → `ng test --watch=false --coverage` z tabelą pokrycia. |
+| `ci.yml` | PR do `main` | **wiki**: `scripts/wiki_check.py --base origin/<base> --github` na commicie z brancha PR-a (`head.sha`, pełna historia). **backend** (Python 3.13): `pip install -r requirements-dev.txt` → `ruff check .` → `mypy` → `pytest --cov=.` (pokrycie całego `backend/`) z raportem w Step Summary. Job ma usługę `postgres:17` (baza `calobyte_test`, healthcheck `pg_isready`) i zmienne `CALOBYTE_TESTING`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED` wskazujące na nią. **frontend** (Node 24): `npm ci` → `npm run lint` → `ng test --watch=false --coverage` z tabelą pokrycia. |
 | `deploy-backend.yml` | push do `main` w `backend/**` lub w samym workflow, albo ręcznie | Python 3.13 + `uv` (potrzebny `vercel build`, zob. commit `7d124aa`) + Vercel CLI → `alembic upgrade head` (sekret `DATABASE_URL_UNPOOLED`) → `python -m seed` (krok „Seed catalog data”, ten sam sekret) → `vercel pull/build/deploy --prod` → smoke test `curl $API_URL/health` (do 6 prób: 1 + 5 powtórek). |
 | `deploy-frontend.yml` | push do `main` w `frontend/**` lub w samym workflow, albo ręcznie | `npm ci` → generuje `src/environments/api-url.ts` ze zmiennej repo `API_URL` (przerywa się, gdy brak) → `ng build --base-href /<repo>/` → GitHub Pages. |
 

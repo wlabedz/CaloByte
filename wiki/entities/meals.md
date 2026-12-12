@@ -1,8 +1,8 @@
 ---
 title: Encja meals
-sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/routers/meals.py, backend/meal_parser.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/add-meal/, frontend/src/app/features/dashboard/]
-code_sha: 88becd4
-updated: 2026-11-28
+sources: [raw/miro/2026-11-07-board.md, backend/calobyte/meals/models.py, backend/calobyte/meals/schemas.py, backend/calobyte/meals/router.py, backend/calobyte/meals/service.py, backend/calobyte/meals/parser.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/add-meal/, frontend/src/app/features/dashboard/]
+code_sha: 0228c3f
+updated: 2026-12-12
 ---
 
 # Encja meals
@@ -15,19 +15,19 @@ Endpointy z planu: `GET /meals` (z filtrami i paginacją w wariancie twistu: `?p
 
 ## Stan w kodzie
 
-**Baza** (od `feat/password-meals`, migracja `f73a65ade9cb`): model `Meal` (`backend/models.py:231`), tabela `meals` ze wszystkimi polami z planu oraz `created_at`. `meal_type` to enum `meal_type` (`breakfast` / `lunch` / `dinner`), `eaten_at` to `timestamptz`, sumy `total_*` są `Numeric(7,2)`, a `raw_prompt` jest opcjonalny. `user_id` → `users` z `ON DELETE CASCADE`, indeks `meals_user_eaten_idx` na `(user_id, eaten_at)`. `items` to relacja do [meal_items](meal_items.md) posortowana po `position`, usuwana razem z posiłkiem.
+**Baza** (od `feat/password-meals`, migracja `f73a65ade9cb`): model `Meal` (`backend/calobyte/meals/models.py`), tabela `meals` ze wszystkimi polami z planu oraz `created_at`. `meal_type` to enum `meal_type` (`breakfast` / `lunch` / `dinner`), `eaten_at` to `timestamptz`, sumy `total_*` są `Numeric(7,2)`, a `raw_prompt` jest opcjonalny. `user_id` → `users` z `ON DELETE CASCADE`, indeks `meals_user_eaten_idx` na `(user_id, eaten_at)`. `items` to relacja do [meal_items](meal_items.md) posortowana po `position`, usuwana razem z posiłkiem.
 
-**API** (`backend/routers/meals.py`, wszystkie wymagają zalogowania):
+**API** (`backend/calobyte/meals/router.py`, wszystkie wymagają zalogowania):
 
 - `GET /meals?from=&to=`: posiłki zalogowanego, od najstarszego. `from` jest włącznie, `to` wyłącznie (obie daty ze strefą czasową). Bez paginacji i filtrów z twistu.
-- `POST /meals` (201): przyjmuje `MealIn` (`name`, `meal_type`, `eaten_at` ze strefą, opcjonalny `raw_prompt`, 1–50 składników). Sumy `total_*` **liczy backend** ze składników; klient ich nie wysyła.
+- `POST /meals` (201): przyjmuje `MealIn` (`name`, `meal_type`, `eaten_at` ze strefą i z lat 2000–2099, opcjonalny `raw_prompt`, 1–50 składników). Sumy `total_*` **liczy backend** ze składników; klient ich nie wysyła.
 - `GET /meals/{id}`, `DELETE /meals/{id}` (204): cudzy albo nieznany posiłek daje 404.
-- `POST /meals/parse-ai`: opis posiłku (do 2000 znaków) idzie do Gemini (`meal_parser.py`, ten sam model i klient co czat), który zwraca JSON ze schematu: nazwę i składniki z gramaturą i makro. Nic nie zapisuje; wynik użytkownik poprawia w AddMeal. Błąd Gemini albo niepoprawna odpowiedź dają 502.
+- `POST /meals/parse-ai`: opis posiłku (do 2000 znaków) idzie do Gemini (`calobyte/meals/parser.py`, ten sam model i klient co czat), który zwraca JSON ze schematu: nazwę i składniki z gramaturą i makro. Nic nie zapisuje; wynik użytkownik poprawia w AddMeal. Błąd Gemini albo niepoprawna odpowiedź dają 502.
 - `GET /auth/me/targets`: cele dzienne zalogowanego, zob. [users](users.md).
 
 **Frontend:** interfejs `Meal` w `core/models.ts` z `items: MealItem[]`, polskie etykiety w `MEAL_TYPE_LABELS`. `MealRepository` → `HttpMealRepository` (`getTargets`, `getMeals(range?)`, `createMeal`, `deleteMeal`, `parseMeal`); dane przykładowe usunięto. Pulpit pobiera tylko dzisiejsze posiłki (lokalna północ do północy), Historia wszystkie. Nowy widok **AddMeal** (`/#/meals/new`), zob. [frontend](../architecture/frontend.md). Posiłek można złożyć także z porcji [przepisu](recipes.md): składniki trafiają do `meal_items` jako kopia, bez powiązania z przepisem.
 
-Testy: `backend/test_meals_api.py` (10, Gemini podmienione).
+Testy: `backend/tests/test_meals_api.py` (13, Gemini podmienione).
 
 ## Rozbieżności
 

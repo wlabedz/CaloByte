@@ -5,8 +5,8 @@ Niewiadome w projekcie, zsynchronizowane z ramką „Pytania do analityka” na 
 <a id="q-001"></a>
 ## Q-001 · model danych · otwarte
 Czy użytkownik ma mieć cele dzienne (kcal, białko, tłuszcze, węglowodany) jak w Miro, czy liczymy je z wagi, wzrostu i aktywności? Jeśli liczymy, to którym wzorem?
-- Kontekst: Miro opisuje `daily_kcal_target`, `daily_protein_target`, `daily_fat_target`, `daily_carb_target`. `backend/models.py` ma `weight_kg`, `height_cm`, `activity`, `sex`, `bmi` i nie ma celów. Dashboard ma pokazywać progress bary celów. Od #17 front oczekuje `DailyTargets = { kcal, protein, fat, carbs }` (bez błonnika) i na razie pokazuje cele przykładowe. Autor #17 zgłasza to samo pytanie w sekcji „Do ustalenia”. Od `feat/password-meals` (2026-11-28) backend liczy cele z profilu (`GET /auth/me/targets`: Mifflin-St Jeor × aktywność, podział 20% białko / 30% tłuszcze / 50% węglowodany) jako rozwiązanie tymczasowe; użytkownik nie może ich zmienić.
-- Źródła: raw/miro/2026-11-07-board.md, backend/models.py
+- Kontekst: Miro opisuje `daily_kcal_target`, `daily_protein_target`, `daily_fat_target`, `daily_carb_target`. `backend/calobyte/users/models.py` ma `weight_kg`, `height_cm`, `activity`, `sex`, `bmi` i nie ma celów. Dashboard ma pokazywać progress bary celów. Od #17 front oczekuje `DailyTargets = { kcal, protein, fat, carbs }` (bez błonnika) i na razie pokazuje cele przykładowe. Autor #17 zgłasza to samo pytanie w sekcji „Do ustalenia”. Od `feat/password-meals` (2026-11-28) backend liczy cele z profilu (`GET /auth/me/targets`: Mifflin-St Jeor × aktywność, podział 20% białko / 30% tłuszcze / 50% węglowodany) jako rozwiązanie tymczasowe; użytkownik nie może ich zmienić.
+- Źródła: raw/miro/2026-11-07-board.md, backend/calobyte/users/models.py
 - Dotyczy: [entities/users](entities/users.md)
 - Miro: 3458764689732163742
 - Odpowiedź: —
@@ -40,8 +40,8 @@ Które repozytorium jest główne: `pwjtd/CaloByte` (link na tablicy) czy `wlabe
 
 <a id="q-005"></a>
 ## Q-005 · architektura · otwarte
-Czy przechodzimy na strukturę backendu z Miro (`backend/app/api/`, `services/`, `main.py`, `tests/`), czy zostaje obecna płaska (`app.py`, `db.py`, `models.py`)?
-- Kontekst: przykładowa struktura w Miro różni się od repo. Zmiana wpływa na importy, `pytest --cov=app` w CI i entrypoint Vercela.
+Czy przechodzimy na strukturę backendu z Miro (`backend/app/api/`, `services/`, `main.py`, `tests/`), czy zostaje podział według funkcji (`backend/calobyte/{users, catalog, meals, chat}/`)?
+- Kontekst: przykładowa struktura w Miro to warstwy. Do 2026-12-12 backend był płaski (`app.py`, `db.py`, `models.py`); branch `refactor/backend-feature-packages` proponuje podział według funkcji, z `app.py` jako entrypointem Vercela i testami w `backend/tests/`. Zmiana nie wpływa na działanie API.
 - Źródła: raw/miro/2026-11-07-board.md, backend/, .github/workflows/ci.yml
 - Dotyczy: [architecture/backend](architecture/backend.md)
 - Miro: 3458764689732163746
@@ -78,7 +78,7 @@ Czy sumy `total_*` w `meals` liczymy z `meal_items` (w bazie lub w API), czy zap
 ## Q-009 · użytkownik · otwarte
 Czyje posiłki pokazuje aplikacja, skoro nie ma logowania? Czy uwierzytelnianie jest w zakresie projektu, czy wystarczy jeden użytkownik demo albo wybór użytkownika?
 - Kontekst: Miro wymaga danych „powiązanych z konkretnym użytkownikiem” (`meals.user_id`), ale nie wspomina o logowaniu. #17 zgłasza to w sekcji „Do ustalenia”. Backend ma tylko `GET/POST /users` bez auth. Od `feat/email-login` (2026-11-11) zespół tymczasowo wprowadził logowanie samym e-mailem, bez hasła (`POST /auth/login`, nagłówek `X-User-Id`); przepisy i produkty mają właściciela. Od `feat/password-meals` (2026-11-28) jest logowanie z hasłem (scrypt) i tokenem sesji, a posiłki mają właściciela; konta sprzed haseł ustawiają hasło przy pierwszym logowaniu. Otwarte zostaje, czy to wystarcza wymaganiom (analityk).
-- Źródła: raw/miro/2026-11-07-board.md, raw/github/prs/PR-0017.md, backend/app.py, backend/auth.py, backend/models.py
+- Źródła: raw/miro/2026-11-07-board.md, raw/github/prs/PR-0017.md, backend/calobyte/users/router.py, backend/calobyte/users/auth.py, backend/calobyte/users/models.py
 - Dotyczy: [entities/users](entities/users.md), [architecture/frontend](architecture/frontend.md)
 - Miro: 3458764689734052356
 - Odpowiedź: —

@@ -27,6 +27,7 @@ Spis wszystkich stron. Zasady i sposób zadawania pytań są w [CLAUDE.md](CLAUD
 ## Decyzje
 
 - [decisions/0001-neon-postgres.md](decisions/0001-neon-postgres.md) — Neon + NullPool + Alembic przez URL unpooled
+- [decisions/0002-backend-feature-packages.md](decisions/0002-backend-feature-packages.md) — backend podzielony według funkcji, zasady w `backend/AGENTS.md` pilnowane testami (proponowana)
 
 ## Rejestry
 

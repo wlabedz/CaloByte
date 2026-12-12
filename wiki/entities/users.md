@@ -1,8 +1,8 @@
 ---
 title: Encja users
-sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/migrations/versions/, raw/github/prs/PR-0017.md, backend/app.py, backend/auth.py, frontend/src/app/core/data/http-user-repository.ts, frontend/src/app/core/active-user.service.ts, frontend/src/app/features/profile/profile.component.ts, backend/nutrition.py, backend/routers/meals.py]
-code_sha: 2926dc8
-updated: 2026-11-28
+sources: [raw/miro/2026-11-07-board.md, backend/calobyte/users/models.py, backend/calobyte/users/schemas.py, backend/migrations/versions/, raw/github/prs/PR-0017.md, backend/calobyte/users/router.py, backend/calobyte/users/auth.py, backend/calobyte/users/service.py, backend/calobyte/users/passwords.py, backend/calobyte/users/sessions.py, frontend/src/app/core/data/http-user-repository.ts, frontend/src/app/core/active-user.service.ts, frontend/src/app/features/profile/profile.component.ts, backend/calobyte/nutrition.py]
+code_sha: 0228c3f
+updated: 2026-12-12
 ---
 
 # Encja users
@@ -13,7 +13,7 @@ updated: 2026-11-28
 
 ## Stan w kodzie
 
-Model `User` (`backend/models.py:40`), tabela `users` z migracji `61ac7f2698e4` + `80b93a51e10e`:
+Model `User` (`backend/calobyte/users/models.py`), tabela `users` z migracji `61ac7f2698e4` + `80b93a51e10e`:
 
 | Pole | Typ | Uwagi |
 |---|---|---|
@@ -21,15 +21,15 @@ Model `User` (`backend/models.py:40`), tabela `users` z migracji `61ac7f2698e4` 
 | `name`, `surname` | varchar(100) | |
 | `email` | varchar(255) | unikalny bez względu na wielkość liter (`users_email_key` na `lower(email)`) |
 | `birth_date` | date | |
-| `weight_kg` | numeric(5,2) | check 0–500 |
-| `height_cm` | numeric(5,1) | check 0–300 |
+| `weight_kg` | numeric(5,2) | check 0–500, API przyjmuje 0,01–499,99 |
+| `height_cm` | numeric(5,1) | check 0–300, API przyjmuje 0,1–299,9 |
 | `activity` | enum `activity_level` | sedentary / light / moderate / active / very_active, domyślnie moderate |
 | `sex` | enum `sex` | male / female / other, domyślnie male (dodane w #11 jako test CD) |
 | `bmi` | numeric(4,1) | kolumna wyliczana w bazie: `weight_kg / (height_cm/100)^2` |
 | `password_hash` | varchar(255) | scrypt z solą (`scrypt$N$r$p$sól$hash`); nullable dla kont sprzed haseł (migracja `f73a65ade9cb`) |
 | `created_at`, `updated_at` | timestamptz | `now()` |
 
-API (od `feat/password-meals`): `POST /users` (201, 409 przy zajętym e-mailu) zakłada konto z hasłem (`UserCreate.password`, 8–128 znaków) i od razu loguje, zwracając `AuthResponse` (`token` + `user`). `POST /auth/login` przyjmuje e-mail i hasło; zły e-mail i złe hasło dają ten sam 401 „Nieprawidłowy e-mail lub hasło.”. Konto bez hasła (sprzed tej zmiany) ustawia hasło przy pierwszym logowaniu. `POST /auth/logout` (204) kasuje sesję, `GET /auth/me` zwraca profil. Publiczny `GET /users` usunięto. Sesje są w tabeli `auth_sessions` (skrót SHA-256 losowego tokenu, `user_id` z `CASCADE`, ważność 30 dni), a zalogowanego backend rozpoznaje po nagłówek `Authorization: Bearer <token>` (`backend/auth.py`, zob. [backend](../architecture/backend.md)).
+API (od `feat/password-meals`): `POST /users` (201, 409 przy zajętym e-mailu) zakłada konto z hasłem (`UserCreate.password`, 8–128 znaków) i od razu loguje, zwracając `AuthResponse` (`token` + `user`). `POST /auth/login` przyjmuje e-mail i hasło; zły e-mail i złe hasło dają ten sam 401 „Nieprawidłowy e-mail lub hasło.”. Konto bez hasła (sprzed tej zmiany) ustawia hasło przy pierwszym logowaniu. `POST /auth/logout` (204) kasuje sesję, `GET /auth/me` zwraca profil. Publiczny `GET /users` usunięto. Sesje są w tabeli `auth_sessions` (skrót SHA-256 losowego tokenu, `user_id` z `CASCADE`, ważność 30 dni), a zalogowanego backend rozpoznaje po nagłówek `Authorization: Bearer <token>` (`backend/calobyte/users/sessions.py`, zob. [backend](../architecture/backend.md)).
 
 **Cele dzienne** (`GET /auth/me/targets`, `nutrition.daily_targets`): nie są zapisywane, tylko liczone z profilu. Kcal = BMR z wzoru Mifflin-St Jeor (offset płci: +5 mężczyzna, −161 kobieta, −78 inna) × współczynnik aktywności (1,2–1,9). Podział energii: 20% białko, 30% tłuszcze, 50% węglowodany (4/9/4 kcal na gram). Wynik w liczbach całkowitych, bez błonnika.
 
