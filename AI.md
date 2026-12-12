@@ -34,6 +34,14 @@ Wymóg projektu: opis narzędzi AI, poleceń (promptów) i tego, co poprawialiś
 - Poprawka po sprawdzeniu: zrzut z szarym powiadomieniem okazał się klatką z animacji wejścia, kolory zweryfikowane po jej zakończeniu.
 - #23 i #24 zostały zmergowane do gałęzi pośrednich zamiast do `main`; kod trafił do `main` osobnym PR.
 
+### Statystyki z wykresem (twist) i responsywne menu
+
+- Polecenia (skrót): „zrób statystyki z wykresem na froncie póki co”, „menu górne nie jest responsywne”, „są wykresy kołowe? jeśli nie ma, to dodaj”.
+- Wygenerowane: widok `/stats` (`StatsComponent`) z zakresem 7 / 30 / 90 dni, kafelki (średnia kcal z zakończonych dni, dni w normie ±10% celu, dni z wpisami), wykres słupkowy kalorii w SVG bez zewnętrznej biblioteki (`KcalChartComponent`: linia celu, tooltip myszą i strzałkami), pasek rozkładu energii z makro (średnia kontra cel), wykres kołowy (donut, `MealDonutComponent`) z udziałem śniadań, obiadów i kolacji w kaloriach, tabela dni jako dostępna alternatywa wykresu, funkcje w `core/stats.ts`, testy. Statystyki są liczone na froncie z `GET /meals?from&to`; endpoint `GET /meals/stats` zostaje po stronie backendu.
+- Kolory wykresu sprawdzone skryptem (rozróżnialność przy daltonizmie, jasność, kontrast w obu motywach); w ciemnym motywie wykres używa o krok ciemniejszych odcieni (`--chart-*` w `styles.css`). Pory posiłków mają kolejność, więc donut używa jednego odcienia zieleni od jasnego do ciemnego, a nie kolejnych barw, które myliłyby się z kolorami makro.
+- Menu: poniżej 760 px linki przechodzą do drugiego wiersza nagłówka, a na telefonie układają się w siatkę 3 × 2 (wcześniej nie mieściły się w linii).
+- Poprawki po sprawdzeniu w przeglądarce (Chrome bez okna, API zastąpione lokalną atrapą z przykładowymi posiłkami): wykres rozpychał stronę na telefonie (szerokość SVG w px a kolumna `1fr`).
+
 ## Backend
 
 ### Przepisy i produkty (Piotr)

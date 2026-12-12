@@ -16,6 +16,7 @@ export class AppComponent {
   protected readonly navLinks = [
     { path: '/dashboard', label: 'Pulpit' },
     { path: '/history', label: 'Historia' },
+    { path: '/stats', label: 'Statystyki' },
     { path: '/recipes', label: 'Przepisy' },
     { path: '/chat', label: 'Czat' },
     { path: '/profile', label: 'Profil' },

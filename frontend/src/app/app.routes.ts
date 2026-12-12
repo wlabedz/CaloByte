@@ -26,6 +26,12 @@ export const routes: Routes = [
       import('./features/history/history.component').then((m) => m.HistoryComponent),
   },
   {
+    path: 'stats',
+    title: 'Statystyki · CaloByte',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/stats/stats.component').then((m) => m.StatsComponent),
+  },
+  {
     path: 'recipes',
     title: 'Przepisy · CaloByte',
     canActivate: [authGuard],
