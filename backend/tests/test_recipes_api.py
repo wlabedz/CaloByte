@@ -206,3 +206,34 @@ def test_list_mine(client, db_session, auth, make_user, headers_for):
     assert [x["name"] for x in mine["items"]] == ["Moja"]
     assert client.get("/recipes", params={"mine": True}).status_code == 401
     assert client.get("/recipes").json()["total"] == 3
+
+
+def test_detail_of_user_recipe_derives_portion_weight(client, db_session, auth):
+    _, _, items = two_items(db_session)
+    rid = client.post("/recipes", headers=auth, json=body(items)).json()["id"]
+    d = client.get(f"/recipes/{rid}").json()
+    assert d["unit_weights"] == {"portion": 80}
+    assert d["ingredients"][0] == {"amount": 150, "unit": "g", "name": "chleb"}
+    assert (d["image_url"], d["meal_types"], d["macros_estimated"]) == (None, [], False)
+
+
+def test_detail_of_catalogue_recipe_returns_stored_fields(client, db_session):
+    rec = make_seed_recipe(
+        db_session,
+        "Rosół",
+        unit_weights={"portion": 350, "ml": 1},
+        image_url="https://img.example/rosol.jpg",
+        meal_types=["lunch"],
+        ingredients=[{"amount": 1.5, "unit": "l", "name": "woda"}],
+        macros_estimated=True,
+    )
+    d = client.get(f"/recipes/{rec.id}").json()
+    assert d["unit_weights"] == {"portion": 350, "ml": 1}
+    assert d["image_url"] == "https://img.example/rosol.jpg"
+    assert d["meal_types"] == ["lunch"]
+    assert d["macros_estimated"] is True
+    assert d["ingredients"] == [{"amount": 1.5, "unit": "l", "name": "woda"}]
+    listed = client.get("/recipes").json()["items"][0]
+    assert listed["image_url"] == "https://img.example/rosol.jpg"
+    assert listed["meal_types"] == ["lunch"]
+    assert listed["macros_estimated"] is True

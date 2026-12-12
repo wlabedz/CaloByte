@@ -38,6 +38,7 @@ class ProductOut(BaseModel):
     fat: JsonDecimal
     carbs: JsonDecimal
     fiber: JsonDecimal
+    unit_weights: dict[str, float]
 
 
 class RecipeItemIn(BaseModel):
@@ -82,6 +83,9 @@ class RecipeSummary(BaseModel):
     fat: JsonDecimal
     carbs: JsonDecimal
     fiber: JsonDecimal
+    image_url: str | None
+    meal_types: list[str]
+    macros_estimated: bool
 
 
 class RecipeDetail(RecipeSummary):
@@ -89,6 +93,8 @@ class RecipeDetail(RecipeSummary):
     prep_min: int | None
     cook_min: int | None
     ingredients_text: list[str]
+    ingredients: list[dict]
+    unit_weights: dict[str, float]
     directions: str
     rating: JsonDecimal | None
     source_url: str | None

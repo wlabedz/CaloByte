@@ -1,5 +1,5 @@
 import uuid
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -98,3 +98,20 @@ def _apply(db: Session, recipe: Recipe, data: RecipeIn) -> None:
         f"{_format_weight(i.weight_g)} g {i.product.name}" for i in recipe.items
     ]
     update_recipe_macros(recipe)
+
+
+def recipe_unit_weights(recipe: Recipe) -> dict[str, float]:
+    if recipe.source != RecipeSource.user:
+        return recipe.unit_weights
+    total = sum((i.weight_g for i in recipe.items), Decimal(0))
+    portion = (total / recipe.servings).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return {"portion": float(portion)}
+
+
+def recipe_ingredients(recipe: Recipe) -> list[dict]:
+    if recipe.source != RecipeSource.user:
+        return recipe.ingredients
+    return [
+        {"amount": float(i.weight_g), "unit": "g", "name": i.product.name}
+        for i in recipe.items
+    ]

@@ -54,9 +54,15 @@ def _item_out(item: RecipeItem) -> RecipeItemOut:
 
 
 def _detail(recipe: Recipe) -> RecipeDetail:
-    fields = {n: getattr(recipe, n) for n in RecipeDetail.model_fields if n != "items"}
+    derived = {"items", "ingredients", "unit_weights"}
+    fields = {n: getattr(recipe, n) for n in RecipeDetail.model_fields if n not in derived}
     items = [_item_out(i) for i in recipe.items] if recipe.source == RecipeSource.user else []
-    return RecipeDetail(**fields, items=items)
+    return RecipeDetail(
+        **fields,
+        items=items,
+        ingredients=service.recipe_ingredients(recipe),
+        unit_weights=service.recipe_unit_weights(recipe),
+    )
 
 
 def _unknown_product(error: service.UnknownProductError) -> HTTPException:
