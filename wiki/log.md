@@ -117,6 +117,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: bez zmian
 - Uwagi: `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-12] ingest code (PR) | feat-burger-menu
+- Zmienione: architecture/frontend.md (menu rozwijane przyciskiem ☰ poniżej 760 px zamiast zawijania linków). `code_sha` 0c744d0 → 41ac2f9.
+- Pytania: bez zmian
+- Uwagi: `last_code_sha` i `last_pr` bez zmian.
+
 ## [2026-12-12] ingest code (PR) | refactor/backend-feature-packages
 - Nowe: decisions/0002-backend-feature-packages.md (podział backendu według funkcji, zasady z `backend/AGENTS.md` pilnowane testami; status „proponowana”)
 - Zmienione: architecture/backend.md (pakiet `backend/calobyte/`, serwisy, `create_interaction`, `release_connection`, 422 przy `DataError`, logowanie w czacie i przy zapisie produktów, narzędzia i przypięte wersje), architecture/ci-cd.md (krok mypy), architecture/database.md, decisions/0001-neon-postgres.md, entities/* (nowe ścieżki; products: zapis tylko dla właściciela; users, recipes i meals: zakresy walidacji), CLAUDE.md (ścieżki w przykładach), index.md. `code_sha` → 0228c3f, a po dołączeniu `main` z #46 → 34b5ecd na stronach, które obejmują też frontend.

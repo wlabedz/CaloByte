@@ -104,6 +104,16 @@ Backend był jednym katalogiem pełnym plików. Podzieliliśmy go według funkcj
 - 🔧 **Poprawki:** produkt zmienia tylko właściciel, czat wymaga logowania, błędne wartości dają czytelny błąd zamiast awarii. Review wykazało też, że zapis przepisu wysyłał osobne zapytanie dla każdego składnika, a test tego nie widział
 - 🔗 [#48](https://github.com/wlabedz/CaloByte/pull/48)
 
+### LOG 013 · 2026-12-12 · Menu na telefonie
+
+Na wąskim ekranie linki nagłówka zawijały się do kilku wierszy. Zastąpiło je menu rozwijane przyciskiem ☰.
+
+- 👤 **Konrad:** decyzja o menu rozwijanym zamiast zawijania, przegląd zmian
+- 🤖 **AI:** pomoc przy implementacji i testach
+- 🏗️ **Architektura:** menu działa tylko poniżej 760 px (CSS); zamyka się po wyborze pozycji, kliknięciu poza nagłówkiem i klawiszem Escape
+- 🔧 **Poprawki:** —
+- 🔗 [#47](https://github.com/wlabedz/CaloByte/pull/47)
+
 ### LOG 012 · 2026-12-12 · Wspólny wygląd pól formularzy
 
 Pola formularzy wyglądały w każdym widoku inaczej: różne wysokości, systemowe strzałki list, słabo widoczne ramki. Ujednoliciliśmy je jednym stylem w `styles.css`.
