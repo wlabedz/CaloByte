@@ -66,7 +66,15 @@ def test_good_translation_has_no_problems():
                      {"amount": 450, "unit": "g", "name": "kurczak"}]},
     {"ingredients": [{"amount": float("inf"), "unit": "ml", "name": "woda"},
                      {"amount": 450, "unit": "g", "name": "kurczak"}]},
-    {"ingredients": [{"amount": 1, "unit": "bucket", "name": "woda"},
+    {"ingredients": [{"amount": 1, "unit": "cups", "name": "woda"},
+                     {"amount": 450, "unit": "g", "name": "kurczak"}]},
+    {"ingredients": [{"amount": 2, "unit": "tbsp", "name": "oliwy"},
+                     {"amount": 450, "unit": "g", "name": "kurczak"}]},
+    {"ingredients": [{"amount": 2, "unit": "piece", "name": "jajka"},
+                     {"amount": 450, "unit": "g", "name": "kurczak"}]},
+    {"ingredients": [{"amount": 1, "unit": "slice", "name": "sera"},
+                     {"amount": 450, "unit": "g", "name": "kurczak"}]},
+    {"ingredients": [{"amount": 1, "unit": "portion", "name": "sosu"},
                      {"amount": 450, "unit": "g", "name": "kurczak"}]},
     {"ingredients": [{"amount": 1, "unit": "ml", "name": "water cups"},
                      {"amount": 450, "unit": "g", "name": "kurczak"}]},
@@ -80,6 +88,12 @@ def test_boundary_portion_weights_are_accepted():
     assert find_problems(SOURCE, translation(unit_weights={"portion": 1500})) == []
     source = {**SOURCE, "protein": "1", "fat": "1", "carbs": "1"}
     assert find_problems(source, translation(unit_weights={"portion": 20})) == []
+
+
+def test_free_polish_ingredient_units_are_fine():
+    t = translation(ingredients=[{"amount": 3, "unit": "ząbki", "name": "czosnku"},
+                                 {"amount": 2, "unit": "łyżki", "name": "oliwy"}])
+    assert find_problems(SOURCE, t) == []
 
 
 def test_missing_amount_and_unit_are_fine():
@@ -192,6 +206,9 @@ def test_request_payload_and_schema(tmp_path, monkeypatch, sleeps):
     schema = params["response_format"]["schema"]
     weights = schema["properties"]["translations"]["items"]["properties"]["unit_weights"]
     assert "g" not in weights["properties"] and "portion" in weights["properties"]
+    ingredient_unit = schema["properties"]["translations"]["items"]["properties"][
+        "ingredients"]["items"]["properties"]["unit"]
+    assert "enum" not in ingredient_unit
 
 
 def test_second_run_asks_only_for_the_rest(tmp_path, monkeypatch, sleeps):
@@ -343,10 +360,10 @@ def test_build_joins_steps_and_formats_ingredients(tmp_path):
     cache = prepare_cache(tmp_path, count=1, items={0: {
         "steps": ["Jeden.", "Dwa."],
         "ingredients": [
-            {"amount": 1.5, "unit": "tbsp", "name": "oliwa"},
+            {"amount": 1.5, "unit": "łyżki", "name": "oliwy"},
             {"amount": 2.0, "unit": None, "name": "jajka"},
             {"amount": None, "unit": None, "name": "sól"},
-            {"amount": 0.25, "unit": "cup", "name": "mąka"},
+            {"amount": 0.25, "unit": "szklanki", "name": "mąki"},
         ],
     }})
     source = tmp_path / "en.csv"
@@ -362,9 +379,9 @@ def test_build_joins_steps_and_formats_ingredients(tmp_path):
     with open(out, newline="", encoding="utf-8") as f:
         r = next(csv.DictReader(f))
     assert r["directions"] == "Jeden.\nDwa."
-    assert r["ingredients_json"].startswith('["1,5 łyżka oliwa"')
+    assert r["ingredients_json"].startswith('["1,5 łyżki oliwy"')
     assert json.loads(r["ingredients_json"]) == [
-        "1,5 łyżka oliwa", "2 jajka", "sól", "0,25 szklanka mąka"]
+        "1,5 łyżki oliwy", "2 jajka", "sól", "0,25 szklanki mąki"]
 
 
 def test_build_empties_meal_types_for_sweet_categories(tmp_path):

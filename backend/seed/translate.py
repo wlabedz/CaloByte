@@ -34,10 +34,7 @@ MAX_PORTION_G = 1500
 MAX_PORTION_KCAL = 1500
 WEIGHT_UNITS = tuple(u for u in UNITS if u != "g")
 
-UNIT_LABELS = {
-    "portion": "porcja", "g": "g", "ml": "ml", "piece": "szt.", "tbsp": "łyżka",
-    "tsp": "łyżeczka", "cup": "szklanka", "slice": "plaster",
-}
+INGREDIENT_UNIT_CODES = ("portion", "piece", "tbsp", "tsp", "cup", "slice")
 
 ENGLISH_MEASURE = re.compile(
     r"\b(?:cups?|ounces?|pounds?|inch(?:es)?|tablespoons?|teaspoons?)\b"
@@ -54,23 +51,27 @@ Dla każdego dania zwróć obiekt z polami:
 - external_id: dokładnie ta sama wartość, którą dostałeś w polu id,
 - name: polska nazwa dania,
 - ingredients: lista składników w TEJ SAMEJ liczbie i kolejności co na wejściu; każdy ma
-  amount (liczba albo null), unit (jednostka albo null) i name (polska nazwa bez ilości),
+  amount (liczba albo null), unit (polskie słowo lub skrót albo null) i name,
 - steps: kroki przygotowania jako lista osobnych zdań lub akapitów, po polsku,
 - meal_types: pory dnia z listy breakfast, lunch, dinner, do których danie pasuje; dla
   deserów i napojów zwróć pustą listę,
 - unit_weights: ile gramów waży jedna jednostka tego dania.
 
 Zasady:
-- Miary przelicz na metryczne: g, ml, szt., łyżka, łyżeczka, szklanka. Funty, uncje i cale
-  zamień na gramy, mililitry i centymetry, a temperatury podaj w °C. W tekście nie może
-  zostać ani jedna angielska miara (cup, ounce, pound, inch, °F).
-- Pole unit przyjmuje tylko: portion, ml, g, piece, tbsp, tsp, cup, slice albo null. Użyj
-  g dla masy, ml tylko dla płynów, zup i sosów, piece (sztuka) tylko dla dań liczonych na
-  sztuki, tbsp to łyżka, tsp to łyżeczka, cup to szklanka, slice to plaster.
-- unit_weights podaje gramy na jedną jednostkę i zawsze zawiera portion: wagę gotowej
-  porcji dania w gramach (od 20 do 1500, nie mniej niż suma białka, tłuszczu i węglowodanów
-  z wejścia). Pozostałe klucze (ml, piece, tbsp, tsp, cup, slice) dodaj tylko, gdy mają
-  sens dla tego dania. Nie używaj klucza g.
+- Miary przelicz na metryczne. Funty, uncje i cale zamień na gramy, mililitry i centymetry,
+  a temperatury podaj w °C. W tekście nie może zostać ani jedna angielska miara (cup, ounce,
+  pound, inch, °F).
+- Składnik: unit to polskie słowo lub skrót wyświetlany użytkownikowi bez zmian, odmieniony
+  do ilości: g, ml, szt., łyżka/łyżki/łyżek, łyżeczka/łyżeczki/łyżeczek,
+  szklanka/szklanki/szklanek, a gdy to naturalne także ząbek, szczypta, puszka, garść,
+  plaster i podobne; null, gdy jednostki nie ma. Nigdy nie wpisuj tu kodów angielskich.
+  name stoi po ilości i jednostce, więc po mierze jest w dopełniaczu ("240 ml wody",
+  "2 łyżki oliwy", "3 ząbki czosnku"), a bez jednostki pasuje do liczby ("2 jajka").
+- unit_weights opisuje, jak mierzy się zjadane danie, i podaje gramy na jedną jednostkę.
+  Zawsze zawiera portion: wagę gotowej porcji w gramach (od 20 do 1500, nie mniej niż suma
+  białka, tłuszczu i węglowodanów z wejścia). Pozostałe klucze to ml, piece, tbsp, tsp, cup,
+  slice i dodajesz je tylko, gdy mają sens dla tego dania: ml tylko dla płynów, zup i sosów,
+  piece tylko dla dań liczonych na sztuki. Nie używaj klucza g.
 - Wartości odżywcze w wejściu są na jedną porcję i służą Ci tylko do oszacowania wagi.
 - Jeśli wejście zawiera pole problems, wskazuje błędy z poprzedniej odpowiedzi dla danego
   id: popraw je.
@@ -97,9 +98,7 @@ ANSWER_FORMAT = {
                                 "type": "object",
                                 "properties": {
                                     "amount": {"type": "number", "nullable": True},
-                                    "unit": {
-                                        "type": "string", "nullable": True, "enum": list(UNITS),
-                                    },
+                                    "unit": {"type": "string", "nullable": True},
                                     "name": {"type": "string"},
                                 },
                                 "required": ["amount", "unit", "name"],
@@ -182,9 +181,9 @@ def find_problems(source: dict[str, str], t: RecipeTranslation) -> list[str]:
             math.isfinite(ingredient.amount) and ingredient.amount > 0
         ):
             problems.append(f"ingredient amount not above 0: {ingredient.amount}")
-        if ingredient.unit is not None and ingredient.unit not in UNITS:
-            problems.append(f"unknown ingredient unit {ingredient.unit!r}")
-        if _english_measures(ingredient.name):
+        if ingredient.unit is not None and ingredient.unit.strip().lower() in INGREDIENT_UNIT_CODES:
+            problems.append(f"ingredient unit is a raw code: {ingredient.unit!r}")
+        if _english_measures(ingredient.name) or _english_measures(ingredient.unit or ""):
             problems.append(f"English measure in ingredient {ingredient.name!r}")
 
     for meal_type in t.meal_types:
@@ -365,14 +364,13 @@ def _format_amount(amount: float) -> str:
     return f"{amount:.3f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def _display(ingredient: object) -> str:
-    assert isinstance(ingredient, dict)
+def _display(ingredient: Ingredient) -> str:
     parts = []
-    if ingredient["amount"] is not None:
-        parts.append(_format_amount(ingredient["amount"]))
-    if ingredient["unit"]:
-        parts.append(UNIT_LABELS[ingredient["unit"]])
-    parts.append(ingredient["name"])
+    if ingredient.amount is not None:
+        parts.append(_format_amount(ingredient.amount))
+    if ingredient.unit:
+        parts.append(ingredient.unit)
+    parts.append(ingredient.name)
     return " ".join(parts)
 
 
@@ -385,7 +383,7 @@ def _final_row(row: dict[str, str], t: RecipeTranslation) -> dict[str, str]:
         "name": t.name,
         "category": category,
         "category_path": "",
-        "ingredients_json": json.dumps([_display(d) for d in details], ensure_ascii=False),
+        "ingredients_json": json.dumps([_display(i) for i in t.ingredients], ensure_ascii=False),
         "directions": "\n".join(t.steps),
         "name_en": row["name"],
         "image_url": row["image_url"],
