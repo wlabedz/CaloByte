@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from seed.prepare import prepare_products, prepare_recipes
+from seed.prepare import SOURCE_COLUMNS, main, prepare_products, prepare_recipes
 
 KAGGLE_HEADER = [
     "", "recipe_name", "prep_time", "cook_time", "total_time", "servings",
@@ -24,26 +24,29 @@ def _read(path):
         return list(csv.DictReader(f))
 
 
+def _recipe_row(external_id, url, nutrition, img="http://img", name="Dish"):
+    return [
+        external_id, name, "", "", "", "2", "", "water", "Boil.", "", url,
+        "/Drinks/", nutrition, "", img,
+    ]
+
+
+MACROS = "Total Fat 10g, Total Carbohydrate 20g, Protein 5g, Dietary Fiber 2g"
+
+
 def test_prepare_recipes(tmp_path):
     src = tmp_path / "kaggle.csv"
     _write(src, KAGGLE_HEADER, [
         ["0", " Apple Pie ", "15 mins", "1 hrs 30 mins", "1 hrs 45 mins", "8",
          "8 servings", "2 cups flour, 1 egg, Salt", "Mix.", "4.5",
-         "http://x/1", "/Desserts/Pies/",
-         "Total Fat 10g, Total Carbohydrate 20g, Protein 5g, Dietary Fiber 2g",
-         "t", "http://img"],
-        ["1", "Plain", "", "", "", "2", "", "water", "Boil.", "", "http://x/2",
-         "/Drinks/", "", "", ""],
+         "http://x/1", "/Desserts/Pies/", MACROS, "t", "https://img/1.jpg"],
     ])
-    out = tmp_path / "recipes.csv"
-    prepare_recipes(src, out)
+    out = tmp_path / "recipes_en.csv"
+    assert prepare_recipes(src, out) == 1
     rows = _read(out)
     assert "img_src" not in rows[0]
-    assert list(rows[0]) == [
-        "external_id", "name", "category", "category_path", "servings",
-        "prep_min", "cook_min", "total_min", "ingredients_json", "directions",
-        "rating", "source_url", "kcal", "protein", "fat", "carbs", "fiber",
-    ]
+    assert list(rows[0]) == SOURCE_COLUMNS
+    assert SOURCE_COLUMNS[-1] == "image_url"
     r = rows[0]
     assert r["external_id"] == "0"
     assert r["name"] == "Apple Pie"
@@ -51,10 +54,34 @@ def test_prepare_recipes(tmp_path):
     assert r["category_path"] == "Desserts/Pies"
     assert (r["prep_min"], r["cook_min"], r["total_min"]) == ("15", "90", "105")
     assert json.loads(r["ingredients_json"]) == ["2 cups flour", "1 egg, Salt"]
-    assert r["kcal"] == "190"  # 4*5 + 4*20 + 9*10
+    assert r["kcal"] == "190"
     assert r["source_url"] == "http://x/1"
-    assert rows[1]["prep_min"] == ""
-    assert rows[1]["kcal"] == "0"
+    assert r["image_url"] == "https://img/1.jpg"
+
+
+def test_duplicate_url_keeps_first_row(tmp_path):
+    src = tmp_path / "kaggle.csv"
+    _write(src, KAGGLE_HEADER, [
+        _recipe_row("5", "http://x/dup", MACROS, name="First"),
+        _recipe_row("9", "http://x/dup", MACROS, name="Second"),
+        _recipe_row("7", "http://x/other", MACROS),
+    ])
+    out = tmp_path / "recipes_en.csv"
+    assert prepare_recipes(src, out) == 2
+    rows = _read(out)
+    assert [r["external_id"] for r in rows] == ["5", "7"]
+    assert rows[0]["name"] == "First"
+
+
+def test_zero_kcal_row_is_dropped(tmp_path):
+    src = tmp_path / "kaggle.csv"
+    _write(src, KAGGLE_HEADER, [
+        _recipe_row("1", "http://x/1", ""),
+        _recipe_row("2", "http://x/2", MACROS),
+    ])
+    out = tmp_path / "recipes_en.csv"
+    assert prepare_recipes(src, out) == 1
+    assert [r["external_id"] for r in _read(out)] == ["2"]
 
 
 def _usda(tmp_path, with_fdc=True):
@@ -103,3 +130,22 @@ def test_malformed_selection_row(tmp_path):
     sel.write_text("fdc_id,name_pl\n100,Mleko 3,25%\n", encoding="utf-8")
     with pytest.raises(ValueError, match="100"):
         prepare_products(d, sel, tmp_path / "p.csv")
+
+
+def test_cli_requires_kaggle_or_usda_dir(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["prepare", "--out", str(tmp_path)])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    assert "--kaggle" in capsys.readouterr().err
+
+
+def test_cli_kaggle_only_writes_recipes_en(tmp_path, monkeypatch):
+    src = tmp_path / "kaggle.csv"
+    _write(src, KAGGLE_HEADER, [_recipe_row("1", "http://x/1", MACROS)])
+    out = tmp_path / "out"
+    monkeypatch.setattr(
+        "sys.argv", ["prepare", "--kaggle", str(src), "--out", str(out)]
+    )
+    main()
+    assert [p.name for p in out.iterdir()] == ["recipes_en.csv"]
