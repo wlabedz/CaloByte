@@ -41,7 +41,7 @@ AI bywa bardzo pewne siebie, także wtedy, gdy się myli. Dlatego ważne zasady 
 - **Pamięć projektu.** [Wiki](wiki/index.md) opisuje model danych, architekturę i decyzje. AI czyta ją, zanim zacznie zgadywać.
 - **Pytanie zamiast zgadywania.** Czego nie rozstrzyga ani kod, ani wiki, trafia na [listę pytań do analityka](wiki/questions.md).
 - **Strażnik wiki.** Zmiana w kodzie bez aktualizacji wiki nie przechodzi [kontroli w CI](.github/workflows/ci.yml). Claude Code dodatkowo [nie utworzy wtedy PR-a](.claude/hooks/wiki-before-pr.py).
-- **Testy.** Każdy PR do `main` uruchamia lint i testy: 87 funkcji testowych w backendzie i 137 we frontendzie. Testy backendu działają na prawdziwym Postgresie i [odmawiają startu](backend/conftest.py) na bazie spoza lokalnego komputera.
+- **Testy.** Każdy PR do `main` uruchamia lint i testy: 87 funkcji testowych w backendzie i 137 we frontendzie. Testy backendu działają na prawdziwym Postgresie i [odmawiają startu](backend/tests/conftest.py) na bazie spoza lokalnego komputera.
 
 ## 🍽️ AI w aplikacji
 
@@ -66,7 +66,7 @@ flowchart LR
 
 Wartości są szacunkiem modelu, dlatego każdą można poprawić. Sumy posiłku liczy już backend, nie AI.
 
-Kod: [meal_parser.py](backend/meal_parser.py)
+Kod: [parser.py](backend/calobyte/meals/parser.py)
 
 ### Czat, który zna naszą książkę kucharską
 
@@ -74,7 +74,7 @@ Asystent odpowiada na pytania o dietę, a gdy ktoś prosi o przepis, przeszukuje
 
 Asystent ma też granice: nie proponuje diet poniżej 1200 kcal dziennie, nie udziela porad medycznych, a przy chorobach i ciąży odsyła do specjalisty.
 
-Kod: [chat.py](backend/chat.py), [recipe_search.py](backend/recipe_search.py)
+Kod: [service.py](backend/calobyte/chat/service.py), [recipe_search.py](backend/calobyte/chat/recipe_search.py)
 
 ## 📓 Dziennik pokładowy
 
