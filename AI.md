@@ -104,6 +104,26 @@ Backend był jednym katalogiem pełnym plików. Podzieliliśmy go według funkcj
 - 🔧 **Poprawki:** produkt zmienia tylko właściciel, czat wymaga logowania, błędne wartości dają czytelny błąd zamiast awarii. Review wykazało też, że zapis przepisu wysyłał osobne zapytanie dla każdego składnika, a test tego nie widział
 - 🔗 [#48](https://github.com/wlabedz/CaloByte/pull/48)
 
+### LOG 012 · 2026-12-12 · Wspólny wygląd pól formularzy
+
+Pola formularzy wyglądały w każdym widoku inaczej: różne wysokości, systemowe strzałki list, słabo widoczne ramki. Ujednoliciliśmy je jednym stylem w `styles.css`.
+
+- 👤 **Konrad:** zgłoszenie problemu, decyzja o jednym wspólnym stylu, przegląd zmian
+- 🤖 **AI:** pomoc przy CSS i sprawdzenie widoków na zrzutach ekranu
+- 🏗️ **Architektura:** styl ma zerową specyficzność (`:where()`), więc komponenty dalej ustalają swój układ. Z AddMeal i przepisów usunięte tylko zduplikowane style pól
+- 🔧 **Poprawki:** wyraźniejsze ramki (kontrast ok. 3:1), brak przejść przy ograniczeniu animacji
+- 🔗 [#46](https://github.com/wlabedz/CaloByte/pull/46)
+
+### LOG 011 · 2026-12-12 · Twist: statystyki z wykresami
+
+Część frontowa twistu: widok Statystyki z wykresem kalorii, rozkładem energii z makro i wykresem kołowym pór posiłków. Przy okazji poprawione górne menu na telefonie.
+
+- 👤 **Konrad:** decyzja, żeby na razie liczyć statystyki na froncie, wybór wykresów, przegląd zmian
+- 🤖 **AI:** pomoc przy implementacji widoku, wykresów i testów
+- 🏗️ **Architektura:** statystyki liczy front z `GET /meals?from&to`; endpoint `GET /meals/stats` zostaje dla backendu (Adam). Wykresy w SVG, bez nowych zależności
+- 🔧 **Poprawki:** wykres rozpychał stronę na telefonie; kolory pór posiłków zmienione, żeby nie myliły się z kolorami makro
+- 🔗 [#45](https://github.com/wlabedz/CaloByte/pull/45)
+
 ### LOG 010 · 2026-11-28 · Powiedz, co jadłeś
 
 Najważniejsza obietnica CaloByte wreszcie działa: wpisujesz posiłek zwykłym zdaniem, a aplikacja rozkłada go na składniki. Przykładowe dane znikają z Pulpitu i Historii, od teraz każdy widzi własne posiłki. Tego samego dnia dochodzi dodawanie posiłku z gotowego przepisu.
