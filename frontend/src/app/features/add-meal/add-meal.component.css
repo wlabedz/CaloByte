@@ -47,22 +47,7 @@ form {
   width: 100%;
   min-width: 0;
   padding: 0.5rem 0.625rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
   font-variant-numeric: tabular-nums;
-}
-
-.cell:focus-visible {
-  border-color: var(--primary);
-  outline: 2px solid var(--primary);
-  outline-offset: 0;
-}
-
-.cell.ng-invalid.ng-touched {
-  border-color: var(--danger);
 }
 
 .cell-wrap {

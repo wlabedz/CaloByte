@@ -85,7 +85,7 @@ Kod w dużej części pisze AI. Nasza praca to decydować, **co** ma powstać, *
 <!--
 Wzór wpisu:
 
-### LOG 011 · RRRR-MM-DD · Tytuł
+### LOG 012 · RRRR-MM-DD · Tytuł
 Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 👤 **Imię:** decyzje, poprawki, własny kod
 - 🤖 **AI:** co wygenerowało
@@ -93,6 +93,16 @@ Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 🔧 **Poprawki:** co było źle i co zmieniliśmy, także po review
 - 🔗 PR
 -->
+
+### LOG 011 · 2026-12-12 · Pola, które wyglądają jak pola
+
+Listy rozwijane miały systemową strzałkę, pola w Przepisach były niższe niż w Profilu, a ramki ledwo odróżniały się od tła. Każdy widok stylował pola po swojemu, więc wyglądały różnie.
+
+- 👤 **Konrad:** zgłoszenie („dropdowny wyglądają tragicznie”), decyzja o jednym wspólnym stylu zamiast poprawiania widoków po kolei
+- 🤖 **AI:** wspólny styl pól w `styles.css`: wyraźniejsza ramka, hover, pierścień fokusu, czerwona ramka przy błędzie, wygląd pola zablokowanego, lista z cienkim szewronem, pola liczbowe bez strzałek przeglądarki, równa wysokość 44 px
+- 🏗️ **Architektura:** styl jest nałożony przez `:where()`, czyli z zerową specyficznością, więc układ z komponentów (szerokość, kompaktowe pola w tabeli składników) dalej wygrywa. Z AddMeal i trzech komponentów przepisów zniknęły tylko zduplikowane style pól
+- 🔧 **Poprawki:** ramka ma kontrast około 3:1 z tłem (wcześniej 1,3:1). Przy włączonym ograniczeniu animacji pola nie mają przejść. Na zrzucie ekranu fokus i błędy początkowo nie było widać, bo Chrome bez okna nie dokańcza przejść; kod był dobry
+- 🔗 PR _(w przygotowaniu)_
 
 ### LOG 010 · 2026-11-28 · Powiedz, co jadłeś
 

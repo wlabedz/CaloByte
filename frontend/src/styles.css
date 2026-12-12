@@ -7,6 +7,8 @@
   --surface: light-dark(#ffffff, #171e19);
   --surface-muted: light-dark(#edf1e9, #232c25);
   --border: light-dark(#dde3d7, #2c372f);
+  /* Ramka pól formularzy: kontrast ok. 3:1 z tłem, żeby pole było widać bez fokusu. */
+  --border-control: light-dark(#8a978c, #617065);
   --text: light-dark(#18221b, #e5ece6);
   --text-muted: light-dark(#5a685d, #9aaa9d);
   --primary: light-dark(#2e8b4f, #4cbb6f);
@@ -150,37 +152,122 @@ button {
 
 /* Formularze */
 
+/*
+ * Jeden wygląd wszystkich pól (tekst, liczby, daty, wyszukiwarki, listy i pola wieloliniowe).
+ * :where() ma zerową specyficzność, więc układ z komponentów (szerokość, kompaktowy padding)
+ * nadal wygrywa, a tutaj zostają ramka, tło, stany i strzałka listy.
+ */
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+  select,
+  textarea
+) {
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--border-control);
+  border-radius: 10px;
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.375;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(input, select, textarea) {
+    transition: none;
+  }
+}
+
+:where(input, select, textarea):hover:not(:disabled, :focus) {
+  border-color: var(--text-muted);
+}
+
+/* Fokus: ramka w kolorze marki i miękki pierścień; przezroczysty outline zostaje dla trybu wysokiego kontrastu. */
+:where(input, select, textarea):focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+:where(input, select, textarea):is([aria-invalid='true'], .ng-invalid.ng-touched) {
+  border-color: var(--danger);
+}
+
+:where(input, select, textarea):is([aria-invalid='true'], .ng-invalid.ng-touched):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+:where(input, select, textarea):disabled {
+  background-color: var(--surface-muted);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+/* Lista: bez systemowego wyglądu, z cienkim szewronem (neutralna szarość, czytelna w obu motywach). */
+:where(select) {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%237d8a7f' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 0.875rem center;
+  background-size: 1rem;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+:where(select):disabled {
+  cursor: not-allowed;
+}
+
+:where(textarea) {
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* Pola liczbowe bez strzałek przeglądarki; wartość dalej zmieniają klawisze strzałek. */
+:where(input[type='number']) {
+  appearance: textfield;
+}
+
+:where(input[type='number'])::-webkit-inner-spin-button,
+:where(input[type='number'])::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+:where(input[type='search']) {
+  appearance: none;
+}
+
+:where(input)::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+:where(input)::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
 .field {
   display: grid;
   align-content: start;
   gap: 0.375rem;
 }
 
+.field > :is(input, select, textarea) {
+  width: 100%;
+}
+
 .field label {
   font-size: 0.875rem;
   font-weight: 600;
-}
-
-.field input,
-.field select {
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-.field input:focus-visible,
-.field select:focus-visible {
-  border-color: var(--primary);
-  outline: 2px solid var(--primary);
-  outline-offset: 0;
-}
-
-.field [aria-invalid='true'] {
-  border-color: var(--danger);
 }
 
 .field-error {
@@ -191,23 +278,6 @@ button {
 .field-hint {
   color: var(--text-muted);
   font-size: 0.8125rem;
-}
-
-.field textarea {
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  resize: vertical;
-}
-
-.field textarea:focus-visible {
-  border-color: var(--primary);
-  outline: 2px solid var(--primary);
-  outline-offset: 0;
 }
 
 .button {
