@@ -11,7 +11,7 @@ import json
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from nutrition import kcal_from_macros
+from calobyte.nutrition import kcal_from_macros
 from seed.parsing import (
     parse_category,
     parse_minutes,

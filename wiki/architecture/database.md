@@ -1,8 +1,8 @@
 ---
 title: Baza danych
-sources: [raw/miro/2026-11-07-board.md, backend/db.py, backend/models.py, backend/seed/, backend/migrations/env.py, backend/migrations/versions/, raw/github/prs/PR-0010.md, raw/github/prs/PR-0011.md, raw/github/prs/PR-0012.md]
-code_sha: 2926dc8
-updated: 2026-11-28
+sources: [raw/miro/2026-11-07-board.md, backend/calobyte/core/db.py, backend/calobyte/models.py, backend/calobyte/users/models.py, backend/calobyte/catalog/models.py, backend/calobyte/meals/models.py, backend/seed/, backend/migrations/env.py, backend/migrations/versions/, raw/github/prs/PR-0010.md, raw/github/prs/PR-0011.md, raw/github/prs/PR-0012.md]
+code_sha: 0228c3f
+updated: 2026-12-12
 ---
 
 # Baza danych
@@ -13,10 +13,10 @@ Neon Postgres w Vercel Storage (Free: 1 GB, auto-suspend 5 min), połączenie pr
 
 ## Stan w kodzie
 
-- **Silnik:** PostgreSQL przez SQLAlchemy 2 + psycopg 3. `database_url()` w `backend/db.py:12` czyta `DATABASE_URL` (albo `DATABASE_URL_UNPOOLED` przy `unpooled=True`) i zamienia schemat na `postgresql+psycopg://`. Lokalnie zmienne idą z `backend/.env.local` (`load_dotenv`).
+- **Silnik:** PostgreSQL przez SQLAlchemy 2 + psycopg 3. `database_url()` w `backend/calobyte/core/db.py` czyta `DATABASE_URL` (albo `DATABASE_URL_UNPOOLED` przy `unpooled=True`) i zamienia schemat na `postgresql+psycopg://`. Lokalnie zmienne idą z `backend/.env.local` (`load_dotenv`).
 - **Pula połączeń:** `create_engine(..., poolclass=NullPool)`. Aplikacja nie trzyma puli, bo działa jako funkcja serverless na Vercelu, a pulą zarządza pooler po stronie bazy (URL pooled). Silnik jest tworzony raz dzięki `@cache` na `make_session()`.
-- **Sesje:** zależność FastAPI `get_db()` (`backend/db.py:27`) otwiera sesję na czas requestu. `app.py` używa jej jako `DbSession`. Przy `IntegrityError` jest rollback i odpowiedź 409.
-- **Migracje:** Alembic, `backend/migrations/env.py` bierze `Base.metadata` z `models.py` i URL **unpooled** (DDL nie powinien iść przez pooler). Migracje:
+- **Sesje:** zależność FastAPI `get_db()` (`backend/calobyte/core/db.py`) otwiera sesję na czas requestu. Routery używają jej przez wspólny alias `DbSession` z tego samego pliku. Przy `IntegrityError` jest rollback i odpowiedź 409.
+- **Migracje:** Alembic, `backend/migrations/env.py` bierze `Base.metadata` po zaimportowaniu `calobyte/models.py`, który rejestruje tabele ze wszystkich pakietów, i URL **unpooled** (DDL nie powinien iść przez pooler). Migracje:
   1. `61ac7f2698e4` create users (2026-10-28)
   2. `80b93a51e10e` add sex to users (2026-10-28, poprawka w #12)
   3. `e677c7db66b7` create products recipes (2026-11-07): tabele `products`, `recipes`, `recipe_items` oraz enumy `product_source` i `recipe_source`

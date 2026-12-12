@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from models import Product, ProductSource, Recipe, RecipeSource
+from calobyte.models import Product, ProductSource, Recipe, RecipeSource
 
 csv.field_size_limit(2**31 - 1)
 

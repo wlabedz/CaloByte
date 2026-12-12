@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
-from db import database_url
+from calobyte.core.db import database_url
 from seed.load import load_catalog
 
 

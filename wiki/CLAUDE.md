@@ -34,13 +34,13 @@ wiki/
   ```yaml
   ---
   title: Encja users
-  sources: [raw/miro/2026-11-07-board.md, backend/models.py]
+  sources: [raw/miro/2026-11-07-board.md, backend/calobyte/users/models.py]
   code_sha: 933b1a7      # tylko strony o kodzie: commit, przy którym strona była zgodna z kodem
   updated: 2026-11-07
   ---
   ```
 - Strony encji i architektury mają sekcje `## Plan (Miro)`, `## Stan w kodzie`, `## Rozbieżności`. Każda rozbieżność linkuje pytanie, np. [Q-001](questions.md#q-001), jeśli takie istnieje.
-- Kod linkujemy (`backend/models.py:35`), a nie kopiujemy. Krótki fragment, do 10 linii, wolno wkleić tylko wtedy, gdy jest niezbędny.
+- Kod linkujemy (`backend/calobyte/users/models.py:35`), a nie kopiujemy. Krótki fragment, do 10 linii, wolno wkleić tylko wtedy, gdy jest niezbędny.
 - Linki między stronami są względne, w formacie markdown.
 - Pytań (`Q-NNN`) nie traktujemy jako wymagań projektu. Na stronach pojawiają się tylko jako linki w „Rozbieżnościach” albo jako źródło zamkniętej odpowiedzi.
 
@@ -85,7 +85,7 @@ next_question_id: 6
 ## Q-001 · model danych · otwarte
 <pytanie w jednym–dwóch zdaniach>
 - Kontekst: <co się nie zgadza / czego brakuje>
-- Źródła: raw/miro/2026-11-07-board.md, backend/models.py
+- Źródła: raw/miro/2026-11-07-board.md, backend/calobyte/users/models.py
 - Dotyczy: [entities/users](entities/users.md)
 - Miro: <ID karteczki>
 - Odpowiedź: —

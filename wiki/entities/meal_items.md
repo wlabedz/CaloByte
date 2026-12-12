@@ -1,7 +1,7 @@
 ---
 title: Encja meal_items
-sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/features/add-meal/]
-code_sha: 90a225a
+sources: [raw/miro/2026-11-07-board.md, backend/calobyte/meals/models.py, backend/calobyte/meals/schemas.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/features/add-meal/]
+code_sha: 34b5ecd
 updated: 2026-12-12
 ---
 
@@ -13,7 +13,7 @@ Pola: `id`, `meal_id` (FK → [meals](meals.md)), `ingredient_name`, `weight_g`,
 
 ## Stan w kodzie
 
-**Baza** (migracja `f73a65ade9cb`): model `MealItem` (`backend/models.py:261`), tabela `meal_items` z polami z planu oraz `position` (kolejność w posiłku). `meal_id` → `meals` z `ON DELETE CASCADE`. Makro `Numeric(7,2)`, check `meal_item_weight_pos` (`weight_g > 0`) i `meal_item_macros_nonneg` (makro ≥ 0). Makro to wartości dla podanej gramatury, nie na 100 g.
+**Baza** (migracja `f73a65ade9cb`): model `MealItem` (`backend/calobyte/meals/models.py`), tabela `meal_items` z polami z planu oraz `position` (kolejność w posiłku). `meal_id` → `meals` z `ON DELETE CASCADE`. Makro `Numeric(7,2)`, check `meal_item_weight_pos` (`weight_g > 0`) i `meal_item_macros_nonneg` (makro ≥ 0). Makro to wartości dla podanej gramatury, nie na 100 g.
 
 **API:** składniki przychodzą w `MealIn.items` (`MealItemIn`) i wracają w `MealOut.items`. Osobnych endpointów nie ma.
 

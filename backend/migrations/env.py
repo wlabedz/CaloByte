@@ -16,8 +16,8 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-import models  # noqa: F401  (registers tables on Base.metadata)
-from db import Base, database_url
+import calobyte.models  # noqa: F401  (registers tables on Base.metadata)
+from calobyte.core.db import Base, database_url
 
 target_metadata = Base.metadata
 
