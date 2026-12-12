@@ -1,8 +1,8 @@
 ---
 title: Encja products
 sources: [raw/miro/2026-11-07-board.md, backend/models.py, backend/schemas_catalog.py, backend/routers/products.py, backend/catalog_service.py, backend/migrations/versions/, backend/seed/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/recipes/product-dialog/, backend/auth.py]
-code_sha: 2926dc8
-updated: 2026-11-28
+code_sha: 90a225a
+updated: 2026-12-12
 ---
 
 # Encja products
