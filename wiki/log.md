@@ -107,6 +107,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: bez zmian
 - Uwagi: autor PR (2026-11-28): wybieranie posiłku z dodanych przepisów. Bez dostępu do Miro. `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-12] ingest code (PR) | feat-form-fields
+- Zmienione: architecture/frontend.md (wspólny styl pól formularzy w `styles.css`, token `--border-control`); entities/meals.md, meal_items.md, products.md, recipes.md, recipe_items.md (tylko `code_sha`: zmiana dotyczy wyłącznie CSS pól w AddMeal i przepisach, opisy encji bez zmian).
+- Pytania: bez zmian
+- Uwagi: `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07
