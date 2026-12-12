@@ -117,6 +117,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: bez zmian
 - Uwagi: `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-12] ingest code (PR) | feat-burger-menu
+- Zmienione: architecture/frontend.md (menu rozwijane przyciskiem ☰ poniżej 760 px zamiast zawijania linków). `code_sha` 0c744d0 → 41ac2f9.
+- Pytania: bez zmian
+- Uwagi: `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07

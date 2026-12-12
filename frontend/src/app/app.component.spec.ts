@@ -65,4 +65,51 @@ describe('AppComponent', () => {
 
     expect(TestBed.inject(Router).url).toBe('/profile');
   });
+
+  it('opens the menu from the burger button and closes it on navigation and Escape', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const element: HTMLElement = fixture.nativeElement;
+    // W dokumencie, żeby dało się sprawdzić, gdzie trafia fokus.
+    document.body.appendChild(element);
+    await fixture.whenStable();
+    const button = element.querySelector<HTMLButtonElement>('.menu-toggle')!;
+    // jsdom nie liczy media queries, więc przycisk ☰ jest ukryty jak na szerokim ekranie.
+    button.style.display = 'grid';
+    const nav = element.querySelector('nav')!;
+
+    expect(button.getAttribute('aria-controls')).toBe(nav.id);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(nav.classList).toContain('open');
+    expect(button.getAttribute('aria-label')).toBe('Zamknij menu');
+
+    await TestBed.inject(Router).navigateByUrl('/profile');
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    button.click();
+    await fixture.whenStable();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+    element.remove();
+  });
+
+  it('closes the menu on a click outside the header', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const button = element.querySelector<HTMLButtonElement>('.menu-toggle')!;
+
+    button.click();
+    await fixture.whenStable();
+    document.body.click();
+    await fixture.whenStable();
+
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
 });

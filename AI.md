@@ -85,6 +85,7 @@ Kod w dużej części pisze AI. Nasza praca to decydować, **co** ma powstać, *
 <!--
 Wzór wpisu:
 
+### LOG 014 · RRRR-MM-DD · Tytuł
 ### LOG 013 · RRRR-MM-DD · Tytuł
 Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 👤 **Imię:** decyzje, poprawki, własny kod
@@ -94,6 +95,15 @@ Dwa, trzy zdania: co budowaliśmy i co nas zaskoczyło.
 - 🔗 PR
 -->
 
+### LOG 013 · 2026-12-12 · Menu na telefonie
+
+Na wąskim ekranie linki nagłówka zawijały się do kilku wierszy. Zastąpiło je menu rozwijane przyciskiem ☰.
+
+- 👤 **Konrad:** decyzja o menu rozwijanym zamiast zawijania, przegląd zmian
+- 🤖 **AI:** pomoc przy implementacji i testach
+- 🏗️ **Architektura:** menu działa tylko poniżej 760 px (CSS); zamyka się po wyborze pozycji, kliknięciu poza nagłówkiem i klawiszem Escape
+- 🔧 **Poprawki:** —
+- 🔗 [#47](https://github.com/wlabedz/CaloByte/pull/47)
 ### LOG 012 · 2026-12-12 · Wspólny wygląd pól formularzy
 
 Pola formularzy wyglądały w każdym widoku inaczej: różne wysokości, systemowe strzałki list, słabo widoczne ramki. Ujednoliciliśmy je jednym stylem w `styles.css`.
