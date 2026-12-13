@@ -54,7 +54,8 @@
   font-size: 0.8125rem;
 }
 
-.meal-name {
+.meal-name,
+.activity-name {
   margin-top: 0.25rem;
   font-size: 1rem;
 }
@@ -94,6 +95,23 @@ abbr {
   font-weight: 600;
   text-decoration: none;
   cursor: help;
+}
+
+.activities {
+  margin-top: 2rem;
+}
+
+.activities-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.activities-header .section-title {
+  margin-bottom: 0;
 }
 
 .delete-button {

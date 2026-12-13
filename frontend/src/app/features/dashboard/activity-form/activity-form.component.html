@@ -1,0 +1,64 @@
+<form class="card" aria-label="Nowa aktywność" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (errorMessage(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  }
+
+  <div class="grid">
+    <div class="field">
+      <label for="activity-type">Rodzaj</label>
+      <select id="activity-type" formControlName="activity_type">
+        @for (option of typeOptions; track option) {
+          <option [value]="option">{{ typeLabels[option] }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="activity-duration">Czas (min)</label>
+      <input
+        id="activity-duration"
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="1440"
+        formControlName="duration_min"
+        [attr.aria-invalid]="isInvalid('duration_min')"
+        [attr.aria-describedby]="isInvalid('duration_min') ? 'activity-duration-error' : null"
+      />
+      @if (isInvalid('duration_min')) {
+        <p id="activity-duration-error" class="field-error">Podaj pełne minuty, od 1 do 1440.</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="activity-kcal">Spalone kcal</label>
+      <input
+        id="activity-kcal"
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="10000"
+        step="any"
+        formControlName="kcal"
+        [attr.aria-invalid]="isInvalid('kcal')"
+        [attr.aria-describedby]="
+          isInvalid('kcal') ? 'activity-kcal-error activity-kcal-hint' : 'activity-kcal-hint'
+        "
+      />
+      @if (isInvalid('kcal')) {
+        <p id="activity-kcal-error" class="field-error">Podaj kalorie od 1 do 10 000.</p>
+      }
+    </div>
+  </div>
+
+  <p id="activity-kcal-hint" class="field-hint">
+    Kalorie to szacunek z Twojej wagi i czasu. Masz dokładniejsze, np. z zegarka? Wpisz je.
+  </p>
+
+  <div class="actions">
+    <button type="button" class="cancel" (click)="closed.emit()">Anuluj</button>
+    <button type="submit" class="button" [disabled]="saving()">
+      {{ saving() ? 'Zapisywanie…' : 'Zapisz aktywność' }}
+    </button>
+  </div>
+</form>

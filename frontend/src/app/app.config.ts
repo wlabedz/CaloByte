@@ -6,6 +6,8 @@ import { provideRouter, withHashLocation } from '@angular/router';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth.interceptor';
+import { ActivityRepository } from './core/data/activity-repository';
+import { HttpActivityRepository } from './core/data/http-activity-repository';
 import { HttpUserRepository } from './core/data/http-user-repository';
 import { HttpMealRepository } from './core/data/http-meal-repository';
 import { HttpProductRepository } from './core/data/http-product-repository';
@@ -26,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     { provide: LOCALE_ID, useValue: 'pl' },
     { provide: MealRepository, useClass: HttpMealRepository },
+    { provide: ActivityRepository, useClass: HttpActivityRepository },
     { provide: RecipeRepository, useClass: HttpRecipeRepository },
     { provide: ProductRepository, useClass: HttpProductRepository },
     { provide: UserRepository, useClass: HttpUserRepository },
