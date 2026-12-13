@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
+from calobyte.activities import router as activities_router
 from calobyte.catalog import products_router, recipes_router
 from calobyte.chat import router as chat_router
 from calobyte.meals import router as meals_router
@@ -17,6 +18,7 @@ app.include_router(users_router.router)
 app.include_router(products_router.router)
 app.include_router(recipes_router.router)
 app.include_router(meals_router.router)
+app.include_router(activities_router.router)
 app.include_router(chat_router.router)
 
 app.add_middleware(

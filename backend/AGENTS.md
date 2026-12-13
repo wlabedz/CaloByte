@@ -17,7 +17,7 @@ Twórz tylko te pliki, których pakiet potrzebuje. Prosty odczyt albo usunięcie
 
 ## Zasady
 
-1. **Zależności między pakietami [CI].** `core` i `nutrition` nie importują innych pakietów. `users` może użyć tylko ich. `catalog` i `meals` mogą dodatkowo użyć `users`, a `chat` także `catalog`. Zawsze importy bezwzględne (`from calobyte...`).
+1. **Zależności między pakietami [CI].** `core` i `nutrition` nie importują innych pakietów. `users` może użyć tylko ich. `catalog`, `meals` i `activities` mogą dodatkowo użyć `users`, a `chat` także `catalog`. Zawsze importy bezwzględne (`from calobyte...`).
 2. **HTTP tylko w routerach [CI].** Serwis zgłasza własny wyjątek (np. `UnknownProductError`), a router zamienia go na kod HTTP. FastAPI importują tylko routery, `core/db.py` i `users/auth.py`.
 3. **Zapis wymaga logowania [CI].** Każdy `POST`, `PUT`, `PATCH` i `DELETE` ma parametr `CurrentUser`. Wyjątki to rejestracja, logowanie i wylogowanie. Nowy wyjątek wymaga zgody w review.
 4. **Cudze dane są chronione.** Przed zmianą lub usunięciem sprawdź właściciela i dodaj test z drugim użytkownikiem. Testy w CI nie wykryją braku tego sprawdzenia w nowym endpoincie.

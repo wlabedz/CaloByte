@@ -1,8 +1,8 @@
 ---
 title: Encja recipe_items
 sources: [raw/miro/2026-11-07-board.md, backend/calobyte/catalog/models.py, backend/calobyte/catalog/schemas.py, backend/calobyte/catalog/recipes_router.py, backend/calobyte/catalog/service.py, backend/calobyte/nutrition.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/features/recipes/recipe-form/]
-code_sha: 34b5ecd
-updated: 2026-12-12
+code_sha: 8af1511
+updated: 2026-12-13
 ---
 
 # Encja recipe_items

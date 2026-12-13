@@ -1,0 +1,29 @@
+<svg [attr.width]="width()" [attr.height]="height" role="img" [attr.aria-label]="summary()">
+  <line class="zero" x1="0" [attr.x2]="width()" [attr.y1]="zeroY()" [attr.y2]="zeroY()" />
+  @for (bar of bars(); track bar.kind) {
+    @if (bar.connector; as line) {
+      <line
+        class="connector"
+        [attr.x1]="line.x1"
+        [attr.x2]="line.x2"
+        [attr.y1]="line.y"
+        [attr.y2]="line.y"
+      />
+    }
+    <rect
+      [class]="'bar ' + bar.kind"
+      [style.animation-delay.ms]="$index * 90"
+      [attr.x]="bar.x"
+      [attr.y]="bar.y"
+      [attr.width]="bar.width"
+      [attr.height]="bar.height"
+      rx="4"
+    />
+    <text class="value" [attr.x]="bar.cx" [attr.y]="bar.y - 7" text-anchor="middle">
+      {{ bar.value }}
+    </text>
+    <text class="label" [attr.x]="bar.cx" [attr.y]="height - 7" text-anchor="middle">
+      {{ bar.label }}
+    </text>
+  }
+</svg>

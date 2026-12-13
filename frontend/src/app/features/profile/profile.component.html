@@ -35,7 +35,7 @@
           <dd>{{ p.bmi | number: '1.1-1' }}</dd>
         </div>
         <div>
-          <dt>Aktywność</dt>
+          <dt>Aktywność na co dzień</dt>
           <dd>{{ activityLabels[p.activity] }}</dd>
         </div>
       </dl>
@@ -215,14 +215,14 @@
           type="number"
           inputmode="decimal"
           step="0.1"
-          min="1"
+          min="10"
           max="499"
           formControlName="weight_kg"
           [attr.aria-invalid]="isInvalid('weight_kg')"
           [attr.aria-describedby]="isInvalid('weight_kg') ? 'weight-error' : null"
         />
         @if (isInvalid('weight_kg')) {
-          <p id="weight-error" class="field-error">Podaj wagę od 1 do 499 kg.</p>
+          <p id="weight-error" class="field-error">Podaj wagę od 10 do 499 kg.</p>
         }
       </div>
 
@@ -233,24 +233,27 @@
           type="number"
           inputmode="decimal"
           step="0.1"
-          min="1"
+          min="100"
           max="299"
           formControlName="height_cm"
           [attr.aria-invalid]="isInvalid('height_cm')"
           [attr.aria-describedby]="isInvalid('height_cm') ? 'height-error' : null"
         />
         @if (isInvalid('height_cm')) {
-          <p id="height-error" class="field-error">Podaj wzrost od 1 do 299 cm.</p>
+          <p id="height-error" class="field-error">Podaj wzrost od 100 do 299 cm.</p>
         }
       </div>
 
       <div class="field">
-        <label for="activity">Aktywność</label>
-        <select id="activity" formControlName="activity">
+        <label for="activity">Aktywność na co dzień</label>
+        <select id="activity" formControlName="activity" aria-describedby="activity-hint">
           @for (option of activityOptions; track option) {
             <option [value]="option">{{ activityLabels[option] }}</option>
           }
         </select>
+        <p id="activity-hint" class="field-hint">
+          Bez treningów. Te dodasz osobno na Pulpicie, żeby nie liczyły się dwa razy.
+        </p>
       </div>
 
       <div class="field">
