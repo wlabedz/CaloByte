@@ -37,9 +37,9 @@ def function_call(arguments, name="search_recipes"):
     return SimpleNamespace(type="function_call", name=name, id="call-1", arguments=arguments)
 
 
-def answer(*picked, message="Proszę!"):
+def answer(*picked, message="Proszę!", extra=None):
     return json.dumps({"message": message, "recipes": [
-        {"id": str(id), "meal": meal, **extra} for id, meal, *rest in picked for extra in [*rest, {}][:1]
+        {"id": str(id), "meal": meal, **(extra or {})} for id, meal in picked
     ]})
 
 
@@ -120,7 +120,7 @@ def test_run_chat_fills_recipes_from_the_database(db_session, fake_gemini):
 def test_run_chat_uses_the_title_from_the_database(db_session, fake_gemini):
     oatmeal = make_recipe(db_session, "Owsianka proteinowa")
     fake_gemini(interaction("i-1", output_text=answer(
-        (oatmeal.id, "Śniadanie", {"title": "Protein Oatmeal"}),
+        (oatmeal.id, "Śniadanie"), extra={"title": "Protein Oatmeal"},
     )))
 
     _, recipes, _ = chat.run_chat(db_session, "Śniadanie", None)
@@ -296,59 +296,244 @@ def test_search_excludes_dairy_by_polish_stems(db_session):
     assert [r["title"] for r in found] == ["Kurczak z ryżem"]
 
 
-ALLERGEN_LINES = {
-    "wegetariańska": ["450 g piersi z kurczaka", "200 g mielonej wołowiny", "100 g boczku", "2 filety z dorsza",
-                      "150 g łososia", "kaczka", "300 g jagnięciny", "200 g cielęciny", "80 g salami",
-                      "100 g krewetek", "puszka tuńczyka", "mięso mielone", "porcja drobiu", "200 g małży",
-                      "krab", "kawałek indyka", "2 plastry szynki", "kiełbasa", "bekon", "wieprzowina",
-                      "100 g pancetty", "2 anchois", "tilapia", "homar", "prosciutto"],
-    "bez laktozy": ["240 ml mleka", "100 g mozzarelli", "100 g parmezanu", "200 g fety", "ricotta",
-                    "200 ml maślanki", "2 łyżki masła", "100 g sera żółtego", "30 g cheddara", "200 g mascarpone",
-                    "250 g twarogu", "kefir", "gorgonzola", "halloumi", "ser brie", "60 ml śmietany",
-                    "jogurt grecki"],
-    "bez glutenu": ["200 g makaronu", "2 kromki chleba", "2 bułek", "1 bułka tarta", "100 g mąki pszennej",
-                    "200 g mączki", "4 tortille", "kuskus", "kasza bulgur", "kasza jęczmienna", "chleb żytni",
-                    "panierka", "krakersy", "ciasto francuskie", "2 łyżki sosu sojowego", "makaron penne",
-                    "spaghetti", "kasza manna"],
-    "bez jaj": ["2 jajka", "3 żółtka", "2 białka", "2 łyżki majonezu", "jaja przepiórcze"],
-    "bez orzechów": ["50 g orzeszków ziemnych", "30 g migdałów", "garść orzechów włoskich", "orzechy pekan",
-                     "30 g pistacji", "orzechy nerkowca", "orzechy makadamia", "masło orzechowe",
-                     "orzechy laskowe", "olej arachidowy"],
+MEAT_LINES = [
+    "kurczak", "450 g kurczaka", "2 kurczaki", "6 kurczaków", "1 kurczę", "połowa kurczęcia",
+    "indyk", "200 g indyka", "filet z indycząt", "kaczka", "1 kaczka", "udko z kaczki", "2 kaczek",
+    "1 gęś", "500 g gęsi", "gęsina", "królik", "1 kg królika", "2 króliki",
+    "100 g boczku", "boczek", "2 plastry bekonu", "bekon", "2 plastry szynki", "szynka", "10 plastrów szynek",
+    "kiełbasa", "200 g kiełbasy", "2 kiełbas", "kabanos", "2 kabanosy", "parówka", "4 parówki", "6 parówek",
+    "chorizo", "80 g salami", "100 g pancetty", "prosciutto", "kotlet", "2 kotlety", "4 kotletów",
+    "stek", "200 g steku", "2 steki", "mostek", "schab", "500 g schabu", "polędwica", "300 g polędwicy",
+    "2 polędwic", "karkówka", "500 g karkówki", "4 karkówek", "żeberka", "1 kg żeberek", "żeberko",
+    "łopatka", "1 kg łopatki", "2 łopatek", "golonka", "2 golonki", "3 golonek",
+    "udko", "4 udka", "6 udek", "skrzydełka", "500 g skrzydełek", "pierś", "2 piersi", "4 piersi z kurczaka",
+    "wołowina", "500 g wołowiny", "wieprzowina", "300 g wieprzowiny", "jagnięcina", "300 g jagnięciny",
+    "baranina", "cielęcina", "200 g cielęciny", "mięso mielone", "500 g mięsa", "mielonka",
+    "wątróbka", "300 g wątróbki", "wątroba", "pasztet", "100 g pasztetu", "2 pasztetów", "smalec",
+    "2 łyżki smalcu", "słonina", "100 g słoniny", "kaszanka", "kaszanki", "kaszanek", "salceson",
+    "100 g salcesonu", "mortadela", "100 g mortadeli", "rosół", "500 ml rosołu", "kostka rosołowa",
+    "1 łyżeczka żelatyny", "żelatyna", "dziczyzna", "flaki", "500 g flaków", "wędlina", "200 g wędlin",
+    "drób", "500 g drobiu", "mięso drobiowe", "mięso", "boczek wędzony",
+]
+
+FISH_LINES = [
+    "ryba", "2 filety z ryby", "500 g ryb", "łosoś", "200 g łososia", "4 łososie", "tuńczyk", "puszka tuńczyka",
+    "2 tuńczyków", "dorsz", "300 g dorsza", "2 dorsze", "tilapia", "2 filety z tilapii", "anchois",
+    "4 filety anchois", "śledź", "3 śledzie", "300 g śledzi", "200 g śledzia", "makrela", "2 makreli",
+    "3 makrele", "sardynki", "puszka sardynek", "1 sardynka", "sardele", "4 sardele", "50 g sardeli",
+    "karp", "1 kg karpia", "2 karpie", "pstrąg", "2 pstrągi", "4 pstrągów", "1 pstrąga", "mintaj",
+    "300 g mintaja", "miruna", "2 filety miruny", "sandacz", "300 g sandacza", "2 sandacze",
+    "okoń", "400 g okonia", "3 okonie", "szczupak", "1 kg szczupaka", "węgorz", "200 g węgorza",
+    "halibut", "300 g halibuta", "morszczuk", "2 filety morszczuka", "dorada", "2 dorady", "3 dorad",
+    "1 dorada", "sola", "2 sola", "flądra", "2 flądry", "400 g flądr", "kawior", "50 g kawioru",
+    "ikra", "200 g ikry", "szprotki", "sushi", "surimi", "łosoś wędzony", "sos rybny",
+]
+
+SHELLFISH_LINES = [
+    "krewetki", "200 g krewetek", "1 krewetka", "krab", "200 g kraba", "2 kraby", "pałeczki krabowe",
+    "homar", "1 homara", "2 homary", "małże", "500 g małży", "mule", "500 g mułów", "1 kg mulami",
+    "ostrygi", "6 ostryg", "ostryga", "kalmary", "300 g kalmarów", "kalmar", "przegrzebki",
+    "6 przegrzebków", "przegrzebek", "ośmiornica", "300 g ośmiornicy", "2 ośmiornic", "langusta",
+    "langustynki", "owoce morza", "300 g owoców morza", "mieszanka owocami morza", "raki",
+    "10 raków", "rak", "1 raka", "ślimaki", "20 ślimaków", "scampi", "sepia", "300 g sepii",
+]
+
+DAIRY_LINES = [
+    "mleko", "240 ml mleka", "szklanka mleka", "mleczko", "masło", "45 g masła", "2 łyżki masła",
+    "maślanka", "200 ml maślanki", "maślanką", "ghee", "śmietana", "60 ml śmietany", "2 łyżki śmietan",
+    "jogurt", "150 g jogurtu", "kefir", "200 ml kefiru", "twaróg", "250 g twarogu", "ser", "50 g sera żółtego",
+    "serek wiejski", "4 plastry serów", "mozzarella", "100 g mozzarelli", "2 kule mozzarelli",
+    "parmezan", "50 g parmezanu", "feta", "200 g fety", "ricotta", "100 g ricotty", "cheddar",
+    "30 g cheddara", "mascarpone", "200 g mascarpone", "gorgonzola", "gorgonzoli", "halloumi",
+    "brie", "ser brie", "camembert", "120 g camemberta", "gouda", "100 g goudy", "ser gouda", "edamer",
+    "100 g edamera", "ementaler", "100 g ementalera", "emmentaler", "emmentalera", "oscypek",
+    "1 oscypek", "2 oscypki", "100 g oscypka", "oscypków", "bryndza", "100 g bryndzy", "skyr",
+    "150 g skyru", "kajmak", "2 łyżki kajmaku", "crème fraîche", "150 g crème fraîche", "creme fraiche",
+    "grana padano", "30 g grana padano", "pecorino", "50 g pecorina", "50 g pecorino", "provolone", "100 g provolone",
+    "burrata", "1 burrata", "125 g burraty", "lody", "lody waniliowe", "200 g lodów", "gałka lodów",
+    "budyń", "1 opakowanie budyniu", "2 budyniów", "serwatka", "bita śmietana",
+]
+
+EGG_LINES = [
+    "jajko", "2 jajka", "6 jaj", "jajecznica", "żółtko", "3 żółtka", "6 żółtek", "białko", "2 białka",
+    "4 białek", "majonez", "2 łyżki majonezu", "omlet", "1 omlet", "300 g omletu", "beza", "4 bezy",
+    "bezy", "bezę", "bezą", "aioli", "2 łyżki aioli",
+]
+
+NUT_LINES = [
+    "orzech", "garść orzechów", "orzechy włoskie", "50 g orzeszków ziemnych", "orzeszek", "30 g migdałów",
+    "migdał", "migdały", "orzechy pekan", "20 pekanów", "pistacje", "30 g pistacji", "pistacja",
+    "nerkowiec", "nerkowce", "30 g nerkowców", "orzechy nerkowca", "orzechy makadamia", "makadamia",
+    "masło orzechowe", "orzechy laskowe", "olej arachidowy", "fistaszki", "50 g fistaszków", "fistaszek",
+    "nugat", "100 g nugatu", "nutella", "2 łyżki nutelli", "praliny", "pralina", "6 pralin", "100 g pralin",
+    "gianduja", "100 g gianduji", "amaretti", "50 g amaretti", "amaretto", "2 łyżki amaretto",
+    "marcepan", "100 g marcepanu",
+]
+
+GLUTEN_LINES = [
+    "mąka", "100 g mąki pszennej", "mąka żytnia", "200 g mączki", "mączka", "4 tortille", "tortilla",
+    "kuskus", "200 g kuskusu", "bulgur", "kasza bulgur", "jęczmień", "kasza jęczmienna", "płatki jęczmienne",
+    "żyto", "chleb żytni", "pszenica", "makaron", "200 g makaronu", "makarony", "penne", "makaron penne",
+    "spaghetti", "lasagne", "tagliatelle", "fusilli", "ravioli", "tortellini", "cannelloni",
+    "kluski", "200 g klusek", "kluski śląskie", "kopytka", "300 g kopytek", "gnocchi", "300 g gnocchi",
+    "chleb", "2 kromki chleba", "bułka", "2 bułki", "2 bułek", "1 bułka tarta", "bułeczki", "4 bułeczek",
+    "bagietka", "1 bagietka", "2 bagietki", "2 bagietek", "ciabatta", "2 plastry ciabatty", "focaccia",
+    "focaccia z rozmarynem", "pieczywo", "kromka pieczywa", "pieczywa", "grzanki", "garść grzanek",
+    "sucharki", "100 g sucharków", "krakersy", "100 g krakersów", "panierka", "bułka do panierowania",
+    "panko", "100 g panko", "ciasto francuskie", "kruche ciasto", "2 ciasta", "ciastka", "100 g ciastek",
+    "owies", "100 g owsa", "owsianka", "płatki owsiane", "200 g płatków owsianych", "orkisz",
+    "200 g orkiszu", "mąka orkiszowa", "otręby", "2 łyżki otrębów", "otręby pszenne", "seitan", "200 g seitanu",
+    "semolina", "100 g semoliny", "pęczak", "200 g pęczaku", "kasza pęczak", "pęczaków",
+    "naleśnik", "4 naleśniki", "6 naleśników", "pierogi", "pieróg", "20 pierogów", "pierożki", "10 pierożków",
+    "uszka", "10 uszek", "uszka z grzybami", "pizza", "spód do pizzy", "1 pizza", "rogal", "2 rogale",
+    "4 rogali", "croissant", "2 croissanty", "kajzerka", "2 kajzerki", "3 kajzerek", "paluszki",
+    "paluszki rybne", "100 g paluszków", "wafle", "wafel", "200 g wafli", "pączek", "4 pączki", "6 pączków",
+    "strudel", "300 g strudla", "piwo", "250 ml piwa", "słód", "200 g słodu", "200 g słodów", "ekstrakt słodowy",
+    "2 łyżki sosu sojowego", "sos sojowy", "łyżka sosem sojowym", "marynata w sosie sojowym",
+    "2 łyżki sosów sojowych", "tamari", "pita", "2 pity", "chleb pita", "kasza manna", "200 g kaszy manny",
+]
+
+EXTRA_LINES = {
+    "bez soi": ["soja", "200 g soi", "mleko sojowe", "olej sojowy", "tofu", "200 g tofu", "miso", "2 łyżki miso",
+                "tempeh", "200 g tempehu", "edamame", "200 g edamame", "sos sojowy", "natto"],
+    "bez sezamu": ["sezam", "2 łyżki sezamu", "olej sezamowy", "tahini", "2 łyżki tahini", "hummus",
+                   "200 g hummusu", "chałwa", "100 g chałwy", "50 g chałw", "bułka z sezamem"],
+    "bez selera": ["seler", "100 g selera", "seler naciowy", "2 selery", "2 selerów", "korzeń selera"],
+    "bez gorczycy": ["gorczyca", "łyżeczka gorczycy", "musztarda", "2 łyżki musztardy", "musztarda dijon",
+                     "3 musztard", "ziarna gorczycy"],
 }
 
-PLAIN_LINES = ["200 g ryżu", "2 marchewki", "1 łyżka oliwy z oliwek", "1 cebula", "sól", "pieprz",
-               "natka pietruszki", "1 ząbek czosnku", "2 pomidory", "drobno posiekany szczypiorek",
-               "1 łyżka oleju rzepakowego", "200 g ziemniaków", "100 g brokułów", "1 cukinia"]
+HONEY_LINES = ["miód", "2 łyżki miodu", "miodem", "miodzie", "miód akacjowy"]
+
+ALLERGEN_LINES = {
+    "wegetariańska": MEAT_LINES + FISH_LINES + SHELLFISH_LINES,
+    "wegańska": MEAT_LINES + FISH_LINES + SHELLFISH_LINES + DAIRY_LINES + EGG_LINES + HONEY_LINES,
+    "bez laktozy": DAIRY_LINES,
+    "bez glutenu": GLUTEN_LINES,
+    "bez jaj": EGG_LINES,
+    "bez orzechów": NUT_LINES,
+    "bez ryb": FISH_LINES,
+    "bez skorupiaków i mięczaków": SHELLFISH_LINES,
+    **EXTRA_LINES,
+}
+
+PLAIN_LINES = [
+    "200 g ryżu", "300 g ryżu", "2 marchewki", "1 łyżka oliwy z oliwek", "oliwa z oliwek", "1 cebula", "sól",
+    "pieprz", "1 łyżeczka pieprzu mielonego", "natka pietruszki", "1 pęczek pietruszki", "1 pęczek koperku",
+    "1 ząbek czosnku", "2 ząbki czosnku", "2 pomidory", "1 puszka pomidorów", "400 g fasoli", "fasola",
+    "1 szczypta soli", "drobno posiekany szczypiorek", "1 łyżka oleju rzepakowego", "200 g ziemniaków",
+    "100 g brokułów", "1 cukinia", "1 łyżka octu balsamicznego", "bezglutenowy", "1 gęsty sos pomidorowy",
+    "2 łyżki wody", "sok z cytryny", "1 papryka", "pęczek rzodkiewek", "1 ogórek", "kasza gryczana",
+    "200 g soczewicy", "1 awokado", "szpinak", "garść rukoli",
+]
+
+
+def hidden_by(diet, line):
+    text = " " + line.lower()
+    return any(stem in text for stem in diets.DIETS[diet])
 
 
 @pytest.mark.parametrize("diet", list(ALLERGEN_LINES))
-def test_diet_stems_hide_inflected_allergen_lines_and_keep_plain_dishes(db_session, diet):
-    for i, line in enumerate(ALLERGEN_LINES[diet]):
-        make_recipe(db_session, f"Z alergenem {i}", ingredients=("200 g ryżu", line))
+def test_diet_stems_hide_nominative_genitive_and_plural_forms(diet):
+    missed = [line for line in ALLERGEN_LINES[diet] if not hidden_by(diet, line)]
+
+    assert missed == []
+
+
+@pytest.mark.parametrize("diet", list(diets.DIETS))
+def test_diet_stems_leave_everyday_plain_ingredients_alone(diet):
+    hidden = [line for line in PLAIN_LINES if hidden_by(diet, line)]
+
+    assert hidden == []
+
+
+def test_every_diet_has_a_probe_list():
+    assert set(ALLERGEN_LINES) == set(diets.DIETS)
+
+
+def test_vegetarian_and_vegan_are_composed_from_shared_stems():
+    assert set(diets.DIETS["wegetariańska"]) >= set(diets.DIETS["bez ryb"])
+    assert set(diets.DIETS["wegetariańska"]) >= set(diets.DIETS["bez skorupiaków i mięczaków"])
+    for diet in ("wegetariańska", "bez laktozy", "bez jaj"):
+        assert set(diets.DIETS["wegańska"]) >= set(diets.DIETS[diet])
+    for stems in diets.DIETS.values():
+        assert len(stems) == len(set(stems))
+
+
+def test_search_applies_every_stem_of_the_named_diets(db_session):
+    for name, line in [("Owsianka", "240 ml mleka"), ("Jajecznica", "3 jajka"), ("Gulasz", "300 g wołowiny"),
+                       ("Makaron", "200 g makaronu"), ("Sernik", "500 g twarogu")]:
+        make_recipe(db_session, name, ingredients=("ryż", line))
     make_recipe(db_session, "Prosty ryż", ingredients=PLAIN_LINES)
 
-    assert search(db_session, exclude_ingredients=list(diets.DIETS[diet])) == ["Prosty ryż"]
+    assert search(db_session, diets=["bez laktozy"]) == ["Gulasz", "Jajecznica", "Makaron", "Prosty ryż"]
+    assert search(db_session, diets=["bez laktozy", "bez jaj"]) == ["Gulasz", "Makaron", "Prosty ryż"]
+    assert search(db_session, diets=["wegańska"]) == ["Makaron", "Prosty ryż"]
+    assert search(db_session, diets=["wegańska", "bez glutenu"]) == ["Prosty ryż"]
+    assert search(db_session, diets=["bez glutenu"], exclude_ingredients=["wołow"]) == [
+        "Jajecznica", "Prosty ryż", "Sernik"]
 
 
-def test_diet_stems_come_from_one_constant_that_covers_the_brief():
-    brief = {
-        "wegetariańska": "kurcza indyk woł wieprz boczek szynk kiełbas bekon ryb łoso tuńczyk krewet mięs",
-        "bez laktozy": "mlek mlecz ser masł śmiet jogurt",
-        "bez glutenu": "mąk pszen makaron chleb bułk",
-        "bez jaj": "jaj",
-        "bez orzechów": "orzech migdał",
-    }
-    assert set(diets.DIETS) == set(brief)
-    for diet, stems in brief.items():
-        assert set(stems.split()) <= set(diets.DIETS[diet])
+def test_search_matches_stems_at_the_start_of_a_name_and_of_a_word(db_session):
+    make_recipe(db_session, "Uszka z grzybami", ingredients=("1 puszka pomidorów",))
+    make_recipe(db_session, "Zupa", ingredients=("1 puszka pomidorów", "fasola"))
+
+    assert search(db_session, diets=["bez glutenu"]) == ["Zupa"]
+    assert search(db_session, diets=["wegetariańska"]) == ["Uszka z grzybami", "Zupa"]
 
 
-def test_system_prompt_lists_every_diet_stem_and_the_polish_database_rules():
-    for stems in diets.DIETS.values():
-        for stem in stems:
-            assert stem in chat.SYSTEM_PROMPT
-    assert "po polsku" in chat.SYSTEM_PROMPT
+def test_search_rejects_unknown_diets_with_the_allowed_names(db_session):
+    with pytest.raises(diets.UnknownDietError) as error:
+        recipe_search.search_recipes(db_session, diets=["bez laktozy", "keto"])
+
+    assert "keto" in str(error.value)
+    for diet in diets.DIETS:
+        assert diet in str(error.value)
+
+
+def test_run_chat_returns_an_unknown_diet_to_the_model_as_an_error(db_session, fake_gemini):
+    interactions = fake_gemini(
+        interaction("i-1", [function_call({"diets": ["keto"]})]),
+        interaction("i-2", output_text=answer()),
+    )
+
+    chat.run_chat(db_session, "Kolacja keto", None)
+
+    result = interactions.calls[1]["input"][0]
+    assert result["is_error"] is True
+    assert all(diet in result["result"][0]["text"] for diet in diets.DIETS)
+
+
+def test_run_chat_filters_by_diets_in_the_database(db_session, fake_gemini):
+    make_recipe(db_session, "Owsianka", ingredients=("240 ml mleka",))
+    make_recipe(db_session, "Kurczak z ryżem", ingredients=("450 g piersi z kurczaka", "ryż"))
+    interactions = fake_gemini(
+        interaction("i-1", [function_call({"query": "", "diets": ["bez laktozy"]})]),
+        interaction("i-2", output_text=answer()),
+    )
+
+    chat.run_chat(db_session, "Kolacja bez nabiału", None)
+
+    result = interactions.calls[1]["input"][0]
+    assert result["is_error"] is False
+    assert [r["title"] for r in json.loads(result["result"][0]["text"])] == ["Kurczak z ryżem"]
+
+
+def test_search_tool_offers_the_diets_as_an_enum_of_the_known_names():
+    diets_parameter = chat.SEARCH_RECIPES_TOOL["parameters"]["properties"]["diets"]
+
+    assert diets_parameter["type"] == "array"
+    assert diets_parameter["items"]["enum"] == list(diets.DIETS)
+
+
+def test_system_prompt_names_the_diets_and_sends_everything_else_to_exclusions():
+    for diet in diets.DIETS:
+        assert diet in chat.SYSTEM_PROMPT
+    assert "diets" in chat.SYSTEM_PROMPT
+    assert "exclude_ingredients" in chat.SYSTEM_PROMPT
+    assert "mozzarell" not in chat.SYSTEM_PROMPT
     assert "około tysiąca przepisów po polsku" in chat.SYSTEM_PROMPT
+    assert "po polsku" in chat.SYSTEM_PROMPT
     assert "title" not in chat.SYSTEM_PROMPT
     assert "sprawdzić skład" in chat.SYSTEM_PROMPT
 
@@ -358,11 +543,11 @@ def test_search_tool_lists_all_categories_in_polish():
 
     for category in CATEGORIES:
         assert category in description
+    assert "Desery i napoje są pomijane" in description
+    assert " i ".join(SWEET_CATEGORIES).lower().capitalize() == "Desery i napoje"
     assert "English" not in description
     assert "Breakfast" not in description
-    assert "best effort" not in description
     assert "przybliżone" in description
-    assert all(category in CATEGORIES for category in SWEET_CATEGORIES)
 
 
 def test_search_returns_each_name_once(db_session):

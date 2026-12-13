@@ -6,7 +6,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from calobyte.catalog.constants import CATEGORIES
+from calobyte.catalog.constants import CATEGORIES, SWEET_CATEGORIES
 from calobyte.chat import diets, recipe_search
 from calobyte.core.db import release_connection
 from calobyte.core.gemini import create_interaction
@@ -44,9 +44,11 @@ Zasady wyszukiwania:
   gdy wyszukiwanie nic nie zwróci, poluzuj filtry lub zmień zapytanie.
 - Na jedno pytanie wyszukuj najwyżej dwa razy (jadłospis: wszystkie posiłki naraz w jednym
   kroku). Potem odpowiedz z tym, co masz.
-- Baza nie ma tagów diet. Diety i alergie obsługuj przez exclude_ingredients, a wykluczenia
-  są przybliżone. Rdzenie do wpisania:
-{diets.prompt_rules()}
+- Baza nie ma tagów diet, a wykluczanie po nazwach składników jest przybliżone. Dla diet i
+  alergii z listy ({", ".join(diets.DIETS)}) zawsze podawaj nazwę w parametrze diets, bo
+  narzędzie samo zna wszystkie pasujące słowa. Dla każdej innej alergii lub niechcianego
+  składnika użyj exclude_ingredients z krótkimi rdzeniami słów i wykluczaj raczej więcej niż
+  mniej, gdy nie masz pewności.
 - Przy alergii przypomnij w odpowiedzi, że użytkownik powinien sprawdzić skład na stronie
   przepisu, bo wykluczanie po nazwach składników nie daje gwarancji.
 - Gdy układasz jadłospis na dzień, rozdziel kalorie między posiłki. Suma kalorii ma być
@@ -64,12 +66,14 @@ Nie proponuj diet poniżej 1200 kcal dziennie. Jeśli użytkownik wspomina o cho
 ciąży lub zaburzeniach odżywiania, zasugeruj konsultację z lekarzem lub dietetykiem.
 Nie udzielasz porad medycznych."""
 
+SWEETS_SKIPPED = " i ".join(SWEET_CATEGORIES).lower().capitalize()
+
 SEARCH_RECIPES_TOOL = {
     "type": "function",
     "name": "search_recipes",
     "description": (
         "Przeszukuje bazę przepisów aplikacji (po polsku). Kalorie i makroskładniki są na "
-        "porcję. Desery i napoje są pomijane, chyba że podasz ich kategorię. Wyszukiwanie "
+        f"porcję. {SWEETS_SKIPPED} są pomijane, chyba że podasz ich kategorię. Wyszukiwanie "
         "dopasowuje fragment słowa, więc podawaj krótkie polskie rdzenie bez końcówek. "
         "Wykluczenia składników są przybliżone, bo opierają się na nazwach."
     ),
@@ -96,8 +100,16 @@ SEARCH_RECIPES_TOOL = {
                 "type": "array",
                 "items": {"type": "string"},
                 "description": (
-                    "Rdzenie słów, które nie mogą wystąpić w nazwie ani składnikach, "
-                    'np. ["kurcza", "mlek"].'
+                    "Krótkie rdzenie słów spoza listy diets, które nie mogą wystąpić w nazwie "
+                    'ani składnikach, np. ["seler", "kiwi"].'
+                ),
+            },
+            "diets": {
+                "type": "array",
+                "items": {"type": "string", "enum": list(diets.DIETS)},
+                "description": (
+                    "Diety i alergie, które wykluczają wszystkie pasujące składniki. Zawsze "
+                    "używaj tego parametru dla nazw z listy."
                 ),
             },
         },
@@ -180,6 +192,8 @@ def _run_tool(db: Session, call, found: dict[str, recipe_search.FoundRecipe]) ->
         return _tool_result(call, f"Unknown tool: {call.name}", is_error=True)
     try:
         recipes = recipe_search.search_recipes(db, **(call.arguments or {}))
+    except diets.UnknownDietError as e:
+        return _tool_result(call, str(e), is_error=True)
     except (TypeError, AttributeError) as e:
         # Unknown or malformed arguments go back to the model, so it can retry.
         return _tool_result(call, f"Invalid search arguments: {e}", is_error=True)

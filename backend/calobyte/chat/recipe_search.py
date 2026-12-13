@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from calobyte.catalog.constants import SWEET_CATEGORIES
 from calobyte.catalog.models import Recipe
 from calobyte.catalog.service import recipe_order
+from calobyte.chat.diets import stems_for
 
 DEFAULT_LIMIT = 8
 
@@ -60,19 +61,24 @@ def search_recipes(
     max_calories: int | None = None,
     min_protein: int | None = None,
     exclude_ingredients: list[str] | None = None,
+    diets: list[str] | None = None,
     limit: int = DEFAULT_LIMIT,
 ) -> list[FoundRecipe]:
     ingredients = func.lower(func.array_to_string(Recipe.ingredients_text, " "))
     name = func.lower(Recipe.name)
+    haystack = func.lower(
+        func.concat(" ", Recipe.name, " ", func.array_to_string(Recipe.ingredients_text, " "))
+    )
     category = category.strip()
+    diet_stems = stems_for(diets or [])
     words = query.split()
     conditions = [Recipe.kcal > 0]
 
     for word in words:
         conditions.append(or_(_contains(name, word), _contains(ingredients, word)))
     # There are no diet tags in the dataset, so diets and allergies exclude ingredients.
-    for word in filter(None, (w.strip() for w in exclude_ingredients or [])):
-        conditions.append(not_(or_(_contains(name, word), _contains(ingredients, word))))
+    excluded = [*filter(None, (w.strip() for w in exclude_ingredients or [])), *diet_stems]
+    conditions.extend(not_(_contains(haystack, word)) for word in excluded)
 
     if category:
         conditions.append(_contains(func.lower(Recipe.category), category))
