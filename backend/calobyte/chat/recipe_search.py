@@ -14,7 +14,10 @@ from calobyte.catalog.service import recipe_order
 from calobyte.chat.diets import stems_for
 
 DEFAULT_LIMIT = 8
-SEPARATORS = "()[]{}/\\\"'„”“«»‘’´,.;:-–—+*\u00a0\u2007\u202f \t\n\r\f\v"
+SEPARATORS = (
+    "()[]{}/\\\"'„”“«»‘’´,.;:-–—+*!?&|•…"
+    "\u2009\u200a\u2010\u2011\u2212\u00a0\u2007\u202f \t\n\r\f\v"
+)
 SEPARATOR_PATTERN = "[" + "".join(f"\\u{ord(char):04x}" for char in SEPARATORS) + "]+"
 SEPARATOR_RE = re.compile(SEPARATOR_PATTERN)
 
@@ -70,8 +73,6 @@ def search_recipes(
 ) -> list[FoundRecipe]:
     ingredients = func.lower(func.array_to_string(Recipe.ingredients_text, " "))
     name = func.lower(Recipe.name)
-    text = func.concat(" ", Recipe.name, " ", func.array_to_string(Recipe.ingredients_text, " "))
-    haystack = func.regexp_replace(func.lower(text), SEPARATOR_PATTERN, " ", "g")
     category = category.strip()
     diet_stems = stems_for(diets or [])
     words = query.split()
@@ -82,7 +83,20 @@ def search_recipes(
     # There are no diet tags in the dataset, so diets and allergies exclude ingredients.
     typed = (SEPARATOR_RE.sub(" ", w.lower()).strip() for w in exclude_ingredients or [])
     excluded = [*filter(None, typed), *diet_stems]
-    conditions.extend(not_(_contains(haystack, word)) for word in excluded)
+    statement = select(Recipe)
+    if excluded:
+        ingredients_line = func.array_to_string(Recipe.ingredients_text, " ")
+        text = func.concat(" ", Recipe.name, " ", ingredients_line)
+        normalised = (
+            select(
+                Recipe.id.label("id"),
+                func.regexp_replace(func.lower(text), SEPARATOR_PATTERN, " ", "g").label("text"),
+            )
+            .cte("normalised")
+            .prefix_with("MATERIALIZED")
+        )
+        statement = statement.join(normalised, normalised.c.id == Recipe.id)
+        conditions.extend(not_(_contains(normalised.c.text, word)) for word in excluded)
 
     if category:
         conditions.append(_contains(func.lower(Recipe.category), category))
@@ -97,7 +111,7 @@ def search_recipes(
     if words:
         order.insert(0, case((and_(*(_contains(name, w) for w in words)), 0), else_=1))
     # The dataset repeats some recipes under different ids; show each name once.
-    rows = db.scalars(select(Recipe).where(*conditions).order_by(*order).limit(limit * 2))
+    rows = db.scalars(statement.where(*conditions).order_by(*order).limit(limit * 2))
     unique: dict[str, Recipe] = {}
     for recipe in rows:
         unique.setdefault(recipe.name.lower(), recipe)

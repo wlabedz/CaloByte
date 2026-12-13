@@ -458,7 +458,10 @@ PUNCTUATED_LINES = [
                  "—beza", "+beza", "*beza*", "[beza]", "„beza”", "deser-beza", "100\u00a0g\u00a0bezy"]),
     ("bez ryb", ["(ikra)", "sałatka-ikra", "100\u00a0g\u00a0ikry", "sałatka/ikra", "składnik: ikra"]),
     ("bez soi", ["mleko/soi", "(soi)", "ser,soi"]),
-    ("bez glutenu", ["(pita)", "kasza (pity)", "„uszka”", "chleb\npita", "zupa\t uszka", "«uszka»"]),
+    ("bez glutenu", ["(pita)", "kasza (pity)", "„uszka”", "chleb\npita", "zupa\t uszka", "«uszka»",
+                    "kasza\u2011pity", "•uszka", "zupa • uszka", "zupa\u2009uszka", "zupa\u200auszka",
+                    "zupa\u2010uszka", "zupa\u2212uszka", "zupa!uszka", "zupa?uszka", "zupa&uszka",
+                    "zupa|uszka", "zupa…uszka"]),
     ("bez skorupiaków i mięczaków", ["/rak", "(rak)", "zupa-rak"]),
     ("wegetariańska", ["(podroby)", "100 g podrobów", "podróbki", "(anchovy)", "5 anchovy"]),
 ]
@@ -492,6 +495,31 @@ def test_excluded_words_from_the_model_ignore_punctuation_like_the_haystack(db_s
     assert search(db_session, exclude_ingredients=["50%"]) == ["Napój 1", "Napój 2", "Napój 3", "Woda", "Zupa 500"]
     assert search(db_session, exclude_ingredients=["-", " . ", "()"]) == [
         "Mleko 50", "Napój 1", "Napój 2", "Napój 3", "Woda", "Zupa 500"]
+
+
+@pytest.mark.parametrize("diet_names", [[], ["bez jaj"], ["wegańska"], list(diets.DIETS)])
+def test_search_normalises_the_text_once_per_recipe_however_many_diets_are_given(
+    db_session, count_queries, diet_names
+):
+    make_recipe(db_session, "Zupa", ingredients=("woda",))
+
+    with count_queries() as statements:
+        search(db_session, diets=diet_names, exclude_ingredients=["kiwi", "coca-cola"])
+
+    assert len(statements) == 1
+    assert statements[0].lower().count("regexp_replace(") == 1
+    assert "materialized" in statements[0].lower()
+
+
+def test_search_without_exclusions_keeps_the_plain_query(db_session, count_queries):
+    make_recipe(db_session, "Zupa", ingredients=("woda",))
+
+    with count_queries() as statements:
+        search(db_session, query="zupa", exclude_ingredients=[" - "])
+
+    assert len(statements) == 1
+    assert "regexp_replace" not in statements[0].lower()
+    assert "with" not in statements[0].lower().split("select")[0]
 
 
 def test_a_single_diet_name_given_as_a_string_is_a_one_element_list(db_session):
