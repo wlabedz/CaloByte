@@ -54,7 +54,6 @@ def test_good_translation_has_no_problems():
     {"unit_weights": {"portion": 400, "g": 1}},
     {"unit_weights": {"portion": 400, "ml": 0}},
     {"unit_weights": {"portion": 400, "ml": -1}},
-    {"unit_weights": {"portion": float("nan")}},
     {"meal_types": ["snack"]},
     {"external_id": "8"},
     {"steps": []},
@@ -63,8 +62,6 @@ def test_good_translation_has_no_problems():
     {"ingredients": [{"amount": 0, "unit": "ml", "name": "woda"},
                      {"amount": 450, "unit": "g", "name": "kurczak"}]},
     {"ingredients": [{"amount": -2, "unit": "ml", "name": "woda"},
-                     {"amount": 450, "unit": "g", "name": "kurczak"}]},
-    {"ingredients": [{"amount": float("inf"), "unit": "ml", "name": "woda"},
                      {"amount": 450, "unit": "g", "name": "kurczak"}]},
     {"ingredients": [{"amount": 1, "unit": "cups", "name": "woda"},
                      {"amount": 450, "unit": "g", "name": "kurczak"}]},
@@ -414,23 +411,27 @@ def test_build_refuses_on_problems_and_keeps_existing_output(tmp_path):
     assert [p.name for p in tmp_path.iterdir() if p.suffix == ".tmp"] == []
 
 
-def test_build_leaves_no_partial_file_on_error(tmp_path, monkeypatch):
+def test_build_leaves_old_output_and_no_temp_file_on_write_error(tmp_path, monkeypatch):
     cache = prepare_cache(tmp_path, count=2)
     out = tmp_path / "recipes.csv"
-    real = translate.json.dumps
-    calls = {"n": 0}
+    out.write_text("old", encoding="utf-8")
+    opened = []
+    real_open = open
 
-    def boom(*a, **k):
-        calls["n"] += 1
-        if calls["n"] > 3:
-            raise RuntimeError("boom")
-        return real(*a, **k)
+    def tracking_open(path, *a, **k):
+        opened.append(str(path))
+        return real_open(path, *a, **k)
 
-    monkeypatch.setattr(translate.json, "dumps", boom)
+    def boom(self, rows):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("builtins.open", tracking_open)
+    monkeypatch.setattr(translate.csv.DictWriter, "writerows", boom)
     with pytest.raises(RuntimeError):
         build(tmp_path / "en.csv", cache, out)
-    assert not out.exists()
-    assert [p.name for p in tmp_path.iterdir() if p.name.startswith("recipes")] == []
+    assert any(p.endswith(".tmp") for p in opened)
+    assert out.read_text(encoding="utf-8") == "old"
+    assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
 
 
 def test_build_is_not_blocked_by_warnings(tmp_path):
@@ -487,3 +488,87 @@ def test_run_progress_resets_failure_count(tmp_path, monkeypatch, sleeps):
     install(monkeypatch, responder)
     assert run(tmp_path / "en.csv", tmp_path / "cache.jsonl", batch_size=3, wait_s=60) == 0
     assert len(load_cache(tmp_path / "cache.jsonl")) == 9
+
+
+NAN_ITEMS = {
+    "weights": lambda i: good_item(i, unit_weights={"portion": float("nan")}),
+    "amount": lambda i: good_item(
+        i, ingredients=[{"amount": float("nan"), "unit": "ml", "name": "woda"}]),
+    "infinite": lambda i: good_item(i, unit_weights={"portion": float("inf")}),
+}
+
+
+@pytest.mark.parametrize("kind", list(NAN_ITEMS))
+def test_non_finite_first_answer_caches_nothing(tmp_path, monkeypatch, sleeps, kind):
+    write_source(tmp_path / "en.csv", count=2)
+    cache = tmp_path / "cache.jsonl"
+    install(monkeypatch, lambda n, p: [NAN_ITEMS[kind]("0"), good_item("1")])
+    translate_all(tmp_path / "en.csv", cache)
+    assert load_cache(cache) == {}
+
+
+@pytest.mark.parametrize("kind", list(NAN_ITEMS))
+def test_non_finite_retry_keeps_first_answers(tmp_path, monkeypatch, sleeps, kind):
+    write_source(tmp_path / "en.csv", count=1)
+    cache = tmp_path / "cache.jsonl"
+
+    def responder(n, payload):
+        return [good_item("0", steps=["350°F"])] if n == 1 else [NAN_ITEMS[kind]("0")]
+
+    install(monkeypatch, responder)
+    translate_all(tmp_path / "en.csv", cache)
+    assert load_cache(cache)["0"].steps == ["350°F"]
+
+
+@pytest.mark.parametrize("text", [
+    "8 oz sera", "2 lb mięsa", "2 lbs mięsa", "1 quart mleka", "2 quarts", "1 pint",
+    "2 pints", "1 gallon", "2 gallons", "2 tbsp oliwy", "1 tsp soli", "Piecz w 350 degrees Fahrenheit",
+    "Piecz w 350°Fahrenheit", "Piecz w 350 F", "Piecz w 350F", "Piecz w 350 °F", "Add 1 CUP",
+])
+def test_more_english_measures_are_reported(text):
+    assert find_problems(SOURCE, translation(steps=[text]))
+    assert find_problems(SOURCE, translation(name=text))
+
+
+@pytest.mark.parametrize("text", [
+    "ketchup", "pinta", "funt", "cupcake", "Piecz w 180°C.", "Dodaj 2 ozdoby", "Fasola 350 g",
+    "Przygotuj 5 filetów", "tspy",
+])
+def test_polish_text_is_not_flagged_as_english_measure(text):
+    assert find_problems(SOURCE, translation(steps=[text])) == []
+
+
+def test_truncated_last_line_is_ignored(tmp_path):
+    path = tmp_path / "cache.jsonl"
+    good = translation().model_dump_json()
+    path.write_text(f"{good}\n" + good[:20], encoding="utf-8")
+    assert list(load_cache(path)) == ["7"]
+
+
+def test_broken_line_in_the_middle_raises_with_line_number(tmp_path):
+    path = tmp_path / "cache.jsonl"
+    good = translation().model_dump_json()
+    path.write_text(f"{good}\n{{broken\n{good}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r":2\b"):
+        load_cache(path)
+
+
+def test_resume_after_truncation_asks_again_and_file_stays_valid(tmp_path, monkeypatch, sleeps):
+    write_source(tmp_path / "en.csv", count=3)
+    cache = tmp_path / "cache.jsonl"
+    lines = [json.dumps(good_item(str(i)), ensure_ascii=False) for i in range(2)]
+    cache.write_text("\n".join(lines) + "\n" + lines[0][:25], encoding="utf-8")
+    fake = install(monkeypatch, answer_all)
+    translate_all(tmp_path / "en.csv", cache)
+    assert [ids_of(p) for _, p in fake.calls] == [["2"]]
+    assert sorted(load_cache(cache)) == ["0", "1", "2"]
+    assert len(cache.read_text(encoding="utf-8").splitlines()) == 3
+
+
+def test_append_after_complete_line_without_newline(tmp_path, monkeypatch, sleeps):
+    write_source(tmp_path / "en.csv", count=2)
+    cache = tmp_path / "cache.jsonl"
+    cache.write_text(json.dumps(good_item("0"), ensure_ascii=False), encoding="utf-8")
+    install(monkeypatch, answer_all)
+    translate_all(tmp_path / "en.csv", cache)
+    assert sorted(load_cache(cache)) == ["0", "1"]

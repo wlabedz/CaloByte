@@ -7,8 +7,9 @@ import re
 import sys
 import time
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from calobyte.catalog.constants import MEAL_TYPES, SWEET_CATEGORIES, UNITS
 from calobyte.core.gemini import AIServiceError, create_interaction
@@ -37,8 +38,9 @@ WEIGHT_UNITS = tuple(u for u in UNITS if u != "g")
 INGREDIENT_UNIT_CODES = ("portion", "piece", "tbsp", "tsp", "cup", "slice")
 
 ENGLISH_MEASURE = re.compile(
-    r"\b(?:cups?|ounces?|pounds?|inch(?:es)?|tablespoons?|teaspoons?)\b"
-    r"|°\s*F\b|\bdegrees?\s+F\b",
+    r"\b(?:cups?|ounces?|oz|pounds?|lbs?|inch(?:es)?|quarts?|pints?|gallons?"
+    r"|tablespoons?|teaspoons?|tbsp|tsp)\b"
+    r"|°\s*F(?:ahrenheit)?\b|\bdegrees?\s+F(?:ahrenheit)?\b|\d\s*F\b",
     re.IGNORECASE,
 )
 
@@ -127,8 +129,11 @@ ANSWER_FORMAT = {
 }
 
 
+FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
+
+
 class Ingredient(BaseModel):
-    amount: float | None = None
+    amount: FiniteFloat | None = None
     unit: str | None = None
     name: str
 
@@ -139,7 +144,7 @@ class RecipeTranslation(BaseModel):
     ingredients: list[Ingredient]
     steps: list[str]
     meal_types: list[str]
-    unit_weights: dict[str, float]
+    unit_weights: dict[str, FiniteFloat]
 
 
 class Answer(BaseModel):
@@ -177,9 +182,7 @@ def find_problems(source: dict[str, str], t: RecipeTranslation) -> list[str]:
     for ingredient in t.ingredients:
         if not ingredient.name.strip():
             problems.append("empty ingredient name")
-        if ingredient.amount is not None and not (
-            math.isfinite(ingredient.amount) and ingredient.amount > 0
-        ):
+        if ingredient.amount is not None and ingredient.amount <= 0:
             problems.append(f"ingredient amount not above 0: {ingredient.amount}")
         if ingredient.unit is not None and ingredient.unit.strip().lower() in INGREDIENT_UNIT_CODES:
             problems.append(f"ingredient unit is a raw code: {ingredient.unit!r}")
@@ -195,12 +198,12 @@ def find_problems(source: dict[str, str], t: RecipeTranslation) -> list[str]:
             problems.append("unit_weights must not contain g")
         elif unit not in UNITS:
             problems.append(f"unknown unit_weights key {unit!r}")
-        if not (math.isfinite(weight) and weight > 0):
+        if weight <= 0:
             problems.append(f"unit weight for {unit} not above 0: {weight}")
     portion = t.unit_weights.get("portion")
     if portion is None:
         problems.append("missing portion weight")
-    elif math.isfinite(portion) and portion > 0:
+    elif portion > 0:
         if not MIN_PORTION_G <= portion <= MAX_PORTION_G:
             problems.append(
                 f"portion weight {portion} g outside {MIN_PORTION_G}-{MAX_PORTION_G} g"
@@ -223,22 +226,47 @@ def read_source(source_csv: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
-def load_cache(path: Path) -> dict[str, RecipeTranslation]:
+def _read_cache(path: Path) -> tuple[dict[str, RecipeTranslation], list[str], int | None]:
     cache: dict[str, RecipeTranslation] = {}
     if not path.exists():
-        return cache
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                t = RecipeTranslation.model_validate_json(line)
-                cache[t.external_id] = t
-    return cache
+        return cache, [], None
+    lines = path.read_text(encoding="utf-8").splitlines()
+    last = max((i for i, line in enumerate(lines) if line.strip()), default=-1)
+    broken: int | None = None
+    for i, line in enumerate(lines):
+        if not line.strip():
+            continue
+        try:
+            t = RecipeTranslation.model_validate_json(line)
+        except ValidationError as e:
+            if i != last:
+                raise ValueError(f"{path.name}:{i + 1}: invalid cache line: {e}") from e
+            broken = i
+            continue
+        cache[t.external_id] = t
+    return cache, lines, broken
+
+
+def load_cache(path: Path) -> dict[str, RecipeTranslation]:
+    return _read_cache(path)[0]
+
+
+def _repair_cache(path: Path) -> None:
+    _, lines, broken = _read_cache(path)
+    if broken is not None:
+        path.write_text("".join(f"{line}\n" for line in lines[:broken]), encoding="utf-8")
 
 
 def _append_cache(path: Path, items: list[RecipeTranslation]) -> None:
     if not items:
         return
+    glue = ""
+    if path.exists() and path.stat().st_size:
+        with open(path, "rb") as f:
+            f.seek(-1, os.SEEK_END)
+            glue = "" if f.read(1) == b"\n" else "\n"
     with open(path, "a", encoding="utf-8") as f:
+        f.write(glue)
         for t in items:
             f.write(t.model_dump_json() + "\n")
         f.flush()
@@ -303,6 +331,7 @@ def translate_all(
     source_csv: Path, cache: Path, batch_size: int = BATCH_SIZE, pause_s: float = 0.0
 ) -> None:
     rows = read_source(source_csv)
+    _repair_cache(cache)
     done = load_cache(cache)
     todo = [r for r in rows if r["external_id"] not in done]
     batches = [todo[i:i + batch_size] for i in range(0, len(todo), batch_size)]
