@@ -572,3 +572,45 @@ def test_append_after_complete_line_without_newline(tmp_path, monkeypatch, sleep
     install(monkeypatch, answer_all)
     translate_all(tmp_path / "en.csv", cache)
     assert sorted(load_cache(cache)) == ["0", "1"]
+
+
+def test_typo_in_newline_terminated_last_line_raises_and_keeps_file(tmp_path, monkeypatch, sleeps):
+    write_source(tmp_path / "en.csv", count=3)
+    cache = tmp_path / "cache.jsonl"
+    good = json.dumps(good_item("0"), ensure_ascii=False)
+    cache.write_bytes(f'{good}\n{{"external_id": "1", "name": oops\n'.encode())
+    before = cache.read_bytes()
+    with pytest.raises(ValueError, match=r":2\b"):
+        load_cache(cache)
+    fake = install(monkeypatch, answer_all)
+    with pytest.raises(ValueError, match=r":2\b"):
+        translate_all(tmp_path / "en.csv", cache)
+    assert fake.calls == []
+    assert cache.read_bytes() == before
+    assert not (tmp_path / "cache.jsonl.rejected").exists()
+
+
+def test_truncated_last_line_is_dropped_printed_and_kept_in_rejected(
+    tmp_path, monkeypatch, sleeps, capsys
+):
+    write_source(tmp_path / "en.csv", count=3)
+    cache = tmp_path / "cache.jsonl"
+    lines = [json.dumps(good_item(str(i)), ensure_ascii=False) for i in range(2)]
+    broken = lines[1][:25]
+    cache.write_text(lines[0] + "\n" + broken, encoding="utf-8")
+    fake = install(monkeypatch, answer_all)
+    translate_all(tmp_path / "en.csv", cache)
+    out = capsys.readouterr().out
+    assert "cache.jsonl:2" in out and "cache.jsonl.rejected" in out
+    assert (tmp_path / "cache.jsonl.rejected").read_text(encoding="utf-8") == broken + "\n"
+    assert [ids_of(p) for _, p in fake.calls] == [["1", "2"]]
+    assert sorted(load_cache(cache)) == ["0", "1", "2"]
+
+
+def test_load_cache_reports_truncated_last_line(tmp_path, capsys):
+    path = tmp_path / "cache.jsonl"
+    good = translation().model_dump_json()
+    path.write_text(f"{good}\n" + good[:20], encoding="utf-8")
+    assert list(load_cache(path)) == ["7"]
+    assert "cache.jsonl:2" in capsys.readouterr().out
+    assert path.read_text(encoding="utf-8") == f"{good}\n" + good[:20]

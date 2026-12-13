@@ -230,7 +230,9 @@ def _read_cache(path: Path) -> tuple[dict[str, RecipeTranslation], list[str], in
     cache: dict[str, RecipeTranslation] = {}
     if not path.exists():
         return cache, [], None
-    lines = path.read_text(encoding="utf-8").splitlines()
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    terminated = text.endswith("\n")
     last = max((i for i, line in enumerate(lines) if line.strip()), default=-1)
     broken: int | None = None
     for i, line in enumerate(lines):
@@ -239,7 +241,7 @@ def _read_cache(path: Path) -> tuple[dict[str, RecipeTranslation], list[str], in
         try:
             t = RecipeTranslation.model_validate_json(line)
         except ValidationError as e:
-            if i != last:
+            if i != last or terminated:
                 raise ValueError(f"{path.name}:{i + 1}: invalid cache line: {e}") from e
             broken = i
             continue
@@ -248,12 +250,23 @@ def _read_cache(path: Path) -> tuple[dict[str, RecipeTranslation], list[str], in
 
 
 def load_cache(path: Path) -> dict[str, RecipeTranslation]:
-    return _read_cache(path)[0]
+    cache, _, broken = _read_cache(path)
+    if broken is not None:
+        print(f"ignoring truncated last line {path.name}:{broken + 1}", flush=True)
+    return cache
 
 
 def _repair_cache(path: Path) -> None:
     _, lines, broken = _read_cache(path)
     if broken is not None:
+        rejected = path.with_name(path.name + ".rejected")
+        with open(rejected, "a", encoding="utf-8") as f:
+            f.write(lines[broken] + "\n")
+        print(
+            f"dropped truncated last line {path.name}:{broken + 1}, "
+            f"raw text saved to {rejected.name}",
+            flush=True,
+        )
         path.write_text("".join(f"{line}\n" for line in lines[:broken]), encoding="utf-8")
 
 
