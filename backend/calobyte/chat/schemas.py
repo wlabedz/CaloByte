@@ -14,7 +14,6 @@ class RecipeOut(BaseModel):
     id: UUID
     meal: str
     title: str
-    original_title: str
     category: str | None
     url: str | None
     ready_in_minutes: int | None

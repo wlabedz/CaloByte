@@ -7,12 +7,11 @@ from typing import TypedDict
 from sqlalchemy import and_, case, func, not_, or_, select
 from sqlalchemy.orm import Session
 
+from calobyte.catalog.constants import SWEET_CATEGORIES
 from calobyte.catalog.models import Recipe
+from calobyte.catalog.service import recipe_order
 
 DEFAULT_LIMIT = 8
-# Almost half of the Kaggle catalogue is desserts and drinks (also under other categories,
-# e.g. "Breakfast and Brunch/Drinks"); leave them out unless the category asks for them.
-EXCLUDED_BY_DEFAULT = ("dessert", "drink")
 
 
 class FoundRecipe(TypedDict):
@@ -65,12 +64,10 @@ def search_recipes(
 ) -> list[FoundRecipe]:
     ingredients = func.lower(func.array_to_string(Recipe.ingredients_text, " "))
     name = func.lower(Recipe.name)
-    # "Breakfast and Brunch/Drinks": the path is more specific than the category.
-    categories = func.lower(func.concat_ws("/", Recipe.category, Recipe.category_path))
+    category = category.strip()
     words = query.split()
     conditions = [Recipe.kcal > 0]
 
-    # Every word has to appear in the name or the ingredients ("chicken rice").
     for word in words:
         conditions.append(or_(_contains(name, word), _contains(ingredients, word)))
     # There are no diet tags in the dataset, so diets and allergies exclude ingredients.
@@ -78,17 +75,15 @@ def search_recipes(
         conditions.append(not_(or_(_contains(name, word), _contains(ingredients, word))))
 
     if category:
-        conditions.append(_contains(categories, category))
-    for word in EXCLUDED_BY_DEFAULT:
-        if word not in category.lower():
-            conditions.append(not_(_contains(categories, word)))
+        conditions.append(_contains(func.lower(Recipe.category), category))
+    else:
+        conditions.append(or_(Recipe.category.is_(None), Recipe.category.not_in(SWEET_CATEGORIES)))
     if max_calories is not None:
         conditions.append(Recipe.kcal <= max_calories)
     if min_protein is not None:
         conditions.append(Recipe.protein >= min_protein)
 
-    # "chicken" in the name beats "chicken broth" among the ingredients.
-    order = [Recipe.rating.desc().nulls_last(), Recipe.name, Recipe.id]
+    order = list(recipe_order())
     if words:
         order.insert(0, case((and_(*(_contains(name, w) for w in words)), 0), else_=1))
     # The dataset repeats some recipes under different ids; show each name once.

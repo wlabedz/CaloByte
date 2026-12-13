@@ -12,7 +12,6 @@ export interface ChatRecipe {
   id: string;
   meal: string;
   title: string;
-  original_title: string;
   category: string | null;
   url: string | null;
   ready_in_minutes: number | null;

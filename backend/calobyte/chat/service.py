@@ -6,7 +6,8 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from calobyte.chat import recipe_search
+from calobyte.catalog.constants import CATEGORIES
+from calobyte.chat import diets, recipe_search
 from calobyte.core.db import release_connection
 from calobyte.core.gemini import create_interaction
 
@@ -18,7 +19,7 @@ logger = logging.getLogger(__name__)
 MAX_TOOL_ROUNDS = 3
 FALLBACK_MESSAGE = "Przepraszam, nie udało mi się przygotować odpowiedzi. Spróbuj zapytać inaczej."
 
-SYSTEM_PROMPT = """Jesteś asystentem dietetycznym w aplikacji CaloByte. Odpowiadasz po polsku.
+SYSTEM_PROMPT = f"""Jesteś asystentem dietetycznym w aplikacji CaloByte. Odpowiadasz po polsku.
 
 Rozmawiasz o wszystkim, co dotyczy jedzenia i zdrowego trybu życia: kalorie i makroskładniki,
 zapotrzebowanie energetyczne, wartości odżywcze produktów, nawyki żywieniowe, nawodnienie,
@@ -31,18 +32,23 @@ jednym zdaniem, że w tym nie pomożesz, i zaproponuj rozmowę o diecie.
 Przepisy wyszukujesz narzędziem search_recipes tylko wtedy, gdy użytkownik prosi o przepis,
 pomysł na posiłek albo jadłospis. Przy powitaniach, podziękowaniach, small talku, pytaniach
 ogólnych i tematach spoza diety nie wywołujesz narzędzia, tylko od razu zwracasz odpowiedź
-z pustą listą recipes. Baza aplikacji to około tysiąca przepisów po angielsku,
+z pustą listą recipes. Baza aplikacji to około tysiąca przepisów po polsku,
 z wartościami odżywczymi na porcję. Polecasz wyłącznie przepisy zwrócone przez narzędzie.
-Parametry narzędzia podajesz po angielsku.
+Parametry narzędzia podajesz po polsku.
 
 Zasady wyszukiwania:
-- Używaj krótkich zapytań (jedno, dwa słowa, np. "chicken", "oatmeal") albo samej
-  kategorii; gdy wyszukiwanie nic nie zwróci, poluzuj filtry lub zmień zapytanie.
+- Wyszukiwanie dopasowuje fragment słowa, więc w języku polskim podawaj krótkie rdzenie bez
+  końcówek ("kurcza", "ryż", "mlek"), zarówno w query, jak i w exclude_ingredients, bo
+  odmienione formy ("kurczaka", "mleka") inaczej by umknęły.
+- Używaj krótkich zapytań (jedno, dwa słowa, np. "kurcza", "owsian") albo samej kategorii;
+  gdy wyszukiwanie nic nie zwróci, poluzuj filtry lub zmień zapytanie.
 - Na jedno pytanie wyszukuj najwyżej dwa razy (jadłospis: wszystkie posiłki naraz w jednym
   kroku). Potem odpowiedz z tym, co masz.
-- Baza nie ma tagów diet. Diety i alergie obsługuj przez exclude_ingredients, np. dla
-  diety wegetariańskiej: chicken, beef, pork, bacon, ham, turkey, sausage, fish, salmon,
-  tuna, shrimp; bez laktozy: milk, cheese, butter, cream, yogurt.
+- Baza nie ma tagów diet. Diety i alergie obsługuj przez exclude_ingredients, a wykluczenia
+  są przybliżone. Rdzenie do wpisania:
+{diets.prompt_rules()}
+- Przy alergii przypomnij w odpowiedzi, że użytkownik powinien sprawdzić skład na stronie
+  przepisu, bo wykluczanie po nazwach składników nie daje gwarancji.
 - Gdy układasz jadłospis na dzień, rozdziel kalorie między posiłki. Suma kalorii ma być
   bliska celowi użytkownika; jeśli wyraźnie brakuje, dodaj przekąskę albo dodatek.
 - Jeśli w bazie nie ma nic pasującego, powiedz to wprost zamiast polecać coś na siłę.
@@ -51,8 +57,8 @@ Odpowiedź zwracasz jako JSON:
 - message: odpowiedź dla użytkownika, zwykły tekst bez markdown, zwykle kilka zdań. Nie
   wypisuj w niej kalorii ani makroskładników poleconych przepisów, aplikacja pokazuje je sama.
 - recipes: polecane przepisy w kolejności posiłków. id to identyfikator z wyników
-  narzędzia, meal to nazwa posiłku (np. Śniadanie, Obiad), title to tytuł przetłumaczony
-  na polski. Gdy nic nie polecasz (także przy zwykłych pytaniach), zostaw pustą listę.
+  narzędzia, meal to nazwa posiłku (np. Śniadanie, Obiad). Gdy nic nie polecasz (także przy
+  zwykłych pytaniach), zostaw pustą listę.
 
 Nie proponuj diet poniżej 1200 kcal dziennie. Jeśli użytkownik wspomina o chorobach,
 ciąży lub zaburzeniach odżywiania, zasugeruj konsultację z lekarzem lub dietetykiem.
@@ -62,8 +68,10 @@ SEARCH_RECIPES_TOOL = {
     "type": "function",
     "name": "search_recipes",
     "description": (
-        "Search the app's recipe database (English recipes). Calories and macros are per "
-        "serving. Desserts and drinks are left out unless you ask for that category."
+        "Przeszukuje bazę przepisów aplikacji (po polsku). Kalorie i makroskładniki są na "
+        "porcję. Desery i napoje są pomijane, chyba że podasz ich kategorię. Wyszukiwanie "
+        "dopasowuje fragment słowa, więc podawaj krótkie polskie rdzenie bez końcówek. "
+        "Wykluczenia składników są przybliżone, bo opierają się na nazwach."
     ),
     "parameters": {
         "type": "object",
@@ -71,26 +79,26 @@ SEARCH_RECIPES_TOOL = {
             "query": {
                 "type": "string",
                 "description": (
-                    "Words that must all appear in the recipe name or ingredients, "
-                    'e.g. "chicken" or "chicken rice". Empty to search by filters only.'
+                    "Fragmenty słów, które muszą wystąpić w nazwie lub składnikach przepisu, "
+                    'np. "kurcza" albo "kurcza ryż". Puste, by szukać tylko po filtrach.'
                 ),
             },
             "category": {
                 "type": "string",
-                "description": (
-                    "Recipe category, e.g. Breakfast and Brunch, Main Dishes, Meat and Poultry, "
-                    "Seafood, Salad, Soups, Side Dish, Appetizers and Snacks, Bread, Desserts."
-                ),
+                "description": f"Kategoria przepisu, jedna z: {', '.join(CATEGORIES)}.",
             },
-            "max_calories": {"type": "integer", "description": "Maximum calories per serving."},
+            "max_calories": {"type": "integer", "description": "Maksymalna liczba kcal na porcję."},
             "min_protein": {
                 "type": "integer",
-                "description": "Minimum protein in grams per serving.",
+                "description": "Minimalna ilość białka w gramach na porcję.",
             },
             "exclude_ingredients": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": 'Ingredients that must not appear, e.g. ["chicken", "milk"].',
+                "description": (
+                    "Rdzenie słów, które nie mogą wystąpić w nazwie ani składnikach, "
+                    'np. ["kurcza", "mlek"].'
+                ),
             },
         },
     },
@@ -112,9 +120,8 @@ ANSWER_FORMAT = {
                     "properties": {
                         "id": {"type": "string"},
                         "meal": {"type": "string"},
-                        "title": {"type": "string"},
                     },
-                    "required": ["id", "meal", "title"],
+                    "required": ["id", "meal"],
                 },
             },
         },
@@ -125,7 +132,6 @@ ANSWER_FORMAT = {
 
 class RecommendedRecipe(recipe_search.FoundRecipe):
     meal: str
-    original_title: str
 
 
 class ChatResult(NamedTuple):
@@ -137,7 +143,6 @@ class ChatResult(NamedTuple):
 class _PickedRecipe(BaseModel):
     id: str
     meal: str
-    title: str
 
 
 class _Answer(BaseModel):
@@ -215,8 +220,6 @@ def run_chat(db: Session, message: str, interaction_id: str | None) -> ChatResul
         {
             **found[picked.id],
             "meal": picked.meal,
-            "title": picked.title,
-            "original_title": found[picked.id]["title"],
         }
         for picked in answer.recipes
         if picked.id in found
