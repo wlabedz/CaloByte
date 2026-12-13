@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, model_validator
 
@@ -9,6 +9,8 @@ from calobyte.catalog.models import ProductSource, RecipeSource
 
 # Decimal internally, JSON number on the wire (Pydantic v2 emits strings by default).
 JsonDecimal = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+
+MealType = Literal["breakfast", "lunch", "dinner"]
 
 
 class ProductIn(BaseModel):
