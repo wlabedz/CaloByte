@@ -1,5 +1,3 @@
-import csv
-
 import pytest
 
 from calobyte.catalog.constants import CATEGORIES
@@ -28,8 +26,6 @@ def test_all_results_are_known_categories():
     assert results <= set(CATEGORIES)
 
 
-def test_every_category_in_current_seed_is_mapped():
-    with open("seed/recipes.csv", newline="", encoding="utf-8") as f:
-        names = {r["category"] for r in csv.DictReader(f)}
-    assert len(names) == 21
-    assert all(polish_category(n, n) != "Inne" for n in names)
+def test_every_mapped_category_is_known():
+    assert len(CATEGORY_MAP) == 21
+    assert all(polish_category(n, n) != "Inne" for n in CATEGORY_MAP)

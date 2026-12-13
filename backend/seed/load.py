@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ class Counts:
     inserted: int = 0
     updated: int = 0
     unchanged: int = 0
+    removed: int = 0
 
 
 @dataclass
@@ -51,7 +52,16 @@ def _product_values(row: dict) -> dict:
         "fat": _dec(row["fat"], 2),
         "carbs": _dec(row["carbs"], 2),
         "fiber": _dec(row["fiber"], 2),
+        "unit_weights": json.loads(row["unit_weights_json"]),
     }
+
+
+def _bool(value: str) -> bool:
+    if value == "true":
+        return True
+    if value == "false":
+        return False
+    raise ValueError(f"macros_estimated must be 'true' or 'false', got {value!r}")
 
 
 def _recipe_values(row: dict) -> dict:
@@ -72,6 +82,12 @@ def _recipe_values(row: dict) -> dict:
         "fat": _dec(row["fat"], 2),
         "carbs": _dec(row["carbs"], 2),
         "fiber": _dec(row["fiber"], 2),
+        "name_en": _text(row["name_en"]),
+        "image_url": _text(row["image_url"]),
+        "ingredients": json.loads(row["ingredients_details_json"]),
+        "meal_types": json.loads(row["meal_types_json"]),
+        "unit_weights": json.loads(row["unit_weights_json"]),
+        "macros_estimated": _bool(row["macros_estimated"]),
     }
 
 
@@ -85,6 +101,7 @@ def _upsert(session: Session, model, source, wanted: dict[str, dict]) -> Counts:
 
     Only rows of the given seed source are read or written, so user rows are
     never touched. Numeric values are already quantized to column scale.
+    The caller commits.
     """
     columns = list(next(iter(wanted.values())).keys()) if wanted else []
     existing = {
@@ -110,15 +127,40 @@ def _upsert(session: Session, model, source, wanted: dict[str, dict]) -> Counts:
             set_={**{c: stmt.excluded[c] for c in columns}, "updated_at": func.now()},
         )
         session.execute(stmt)
-    session.commit()
     return counts
+
+
+def _remove_missing(session: Session, wanted: dict[str, dict]) -> int:
+    existing = set(
+        session.scalars(
+            select(Recipe.external_id).where(Recipe.source == RecipeSource.kaggle)
+        )
+    )
+    missing = sorted(i for i in existing - wanted.keys() if i is not None)
+    for i in range(0, len(missing), CHUNK):
+        session.execute(
+            delete(Recipe).where(
+                Recipe.source == RecipeSource.kaggle,
+                Recipe.external_id.in_(missing[i : i + CHUNK]),
+            )
+        )
+    return len(missing)
 
 
 def load_catalog(session: Session, seed_dir: Path) -> SeedReport:
     seed_dir = Path(seed_dir)
     products = _read(seed_dir / "products.csv", _product_values)
     recipes = _read(seed_dir / "recipes.csv", _recipe_values)
-    return SeedReport(
-        products=_upsert(session, Product, ProductSource.usda, products),
-        recipes=_upsert(session, Recipe, RecipeSource.kaggle, recipes),
-    )
+    if not recipes:
+        raise ValueError("recipes.csv has no rows; refusing to load an empty catalogue")
+    try:
+        report = SeedReport(
+            products=_upsert(session, Product, ProductSource.usda, products),
+            recipes=_upsert(session, Recipe, RecipeSource.kaggle, recipes),
+        )
+        report.recipes.removed = _remove_missing(session, recipes)
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    return report

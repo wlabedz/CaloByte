@@ -1,4 +1,4 @@
-"""One-off script: build cleaned recipes.csv and products.csv seed files.
+"""One-off script: build cleaned recipes_en.csv and products.csv seed files.
 
 Raw Kaggle / USDA files are read as plain data via csv and never copied.
 Usage (from backend/):
@@ -10,9 +10,11 @@ Recipes are written to <out>/recipes_en.csv (English intermediate file).
 import argparse
 import csv
 import json
+import math
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+from calobyte.catalog.constants import UNITS
 from calobyte.nutrition import kcal_from_macros
 from seed.parsing import (
     parse_category,
@@ -21,14 +23,14 @@ from seed.parsing import (
     split_ingredients,
 )
 
-RECIPE_COLUMNS = [
+SOURCE_COLUMNS = [
     "external_id", "name", "category", "category_path", "servings", "prep_min",
     "cook_min", "total_min", "ingredients_json", "directions", "rating",
-    "source_url", "kcal", "protein", "fat", "carbs", "fiber",
+    "source_url", "kcal", "protein", "fat", "carbs", "fiber", "image_url",
 ]
-SOURCE_COLUMNS = [*RECIPE_COLUMNS, "image_url"]
 PRODUCT_COLUMNS = [
     "external_id", "name", "name_en", "kcal", "protein", "fat", "carbs", "fiber",
+    "unit_weights_json",
 ]
 NUTRIENT_IDS = {
     "kcal": "1008", "protein": "1003", "fat": "1004", "carbs": "1005",
@@ -99,6 +101,28 @@ def prepare_recipes(kaggle_path: Path, out_path: Path) -> int:
     return count
 
 
+def _unit_weights_json(fdc_id: str, raw: str | None) -> str:
+    allowed = {u for u in UNITS if u not in ("g", "portion")}
+    try:
+        weights = json.loads(raw) if raw else None
+    except json.JSONDecodeError:
+        weights = None
+    valid = isinstance(weights, dict) and all(
+        k in allowed
+        and isinstance(v, (int, float))
+        and not isinstance(v, bool)
+        and math.isfinite(v)
+        and v > 0
+        for k, v in weights.items()
+    )
+    if not valid:
+        raise ValueError(
+            f"fdc_id {fdc_id} has invalid unit_weights_json {raw!r}: expected a "
+            f"JSON object with keys from {sorted(allowed)} and numbers above 0"
+        )
+    return json.dumps(weights, ensure_ascii=False)
+
+
 def prepare_products(usda_dir: Path, selection_path: Path, out_path: Path) -> int:
     with open(selection_path, newline="", encoding="utf-8") as f:
         selection = list(csv.DictReader(f))
@@ -140,6 +164,7 @@ def prepare_products(usda_dir: Path, selection_path: Path, out_path: Path) -> in
                 "name": r["name_pl"],
                 "name_en": descriptions[fdc],
                 **{k: _num(vals.get(k, Decimal(0))) for k in NUTRIENT_IDS},
+                "unit_weights_json": _unit_weights_json(fdc, r.get("unit_weights_json")),
             })
     return len(selection)
 

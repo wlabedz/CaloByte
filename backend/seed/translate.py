@@ -14,15 +14,16 @@ from pydantic import BaseModel, Field, ValidationError
 from calobyte.catalog.constants import MEAL_TYPES, SWEET_CATEGORIES, UNITS
 from calobyte.core.gemini import AIServiceError, create_interaction
 from seed.categories import polish_category
-from seed.prepare import RECIPE_COLUMNS as SOURCE_RECIPE_COLUMNS
+from seed.prepare import SOURCE_COLUMNS
 
 SEED_DIR = Path(__file__).parent
 DEFAULT_SOURCE = SEED_DIR / "recipes_en.csv"
 DEFAULT_CACHE = SEED_DIR / "recipe_translations.jsonl"
 DEFAULT_OUT = SEED_DIR / "recipes.csv"
 
+BASE_COLUMNS = [c for c in SOURCE_COLUMNS if c != "image_url"]
 RECIPE_COLUMNS = [
-    *SOURCE_RECIPE_COLUMNS, "name_en", "image_url", "ingredients_details_json",
+    *BASE_COLUMNS, "name_en", "image_url", "ingredients_details_json",
     "meal_types_json", "unit_weights_json", "macros_estimated",
 ]
 
@@ -420,7 +421,7 @@ def _final_row(row: dict[str, str], t: RecipeTranslation) -> dict[str, str]:
     category = polish_category(row["category"], row["category_path"])
     details = [i.model_dump() for i in t.ingredients]
     meal_types = [] if category in SWEET_CATEGORIES else t.meal_types
-    final = {c: row[c] for c in SOURCE_RECIPE_COLUMNS}
+    final = {c: row[c] for c in BASE_COLUMNS}
     final.update({
         "name": t.name,
         "category": category,

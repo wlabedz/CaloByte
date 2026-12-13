@@ -14,7 +14,10 @@ def main() -> None:
         report = load_catalog(session, Path(__file__).parent)
     for name in ("products", "recipes"):
         c = getattr(report, name)
-        print(f"{name}: inserted={c.inserted} updated={c.updated} unchanged={c.unchanged}")
+        print(
+            f"{name}: inserted={c.inserted} updated={c.updated} "
+            f"unchanged={c.unchanged} removed={c.removed}"
+        )
 
 
 if __name__ == "__main__":

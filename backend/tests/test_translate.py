@@ -6,7 +6,7 @@ import pytest
 
 from calobyte.core.gemini import AIServiceError
 from seed import translate
-from seed.prepare import RECIPE_COLUMNS, SOURCE_COLUMNS
+from seed.prepare import SOURCE_COLUMNS
 from seed.translate import (
     RECIPE_COLUMNS as OUT_COLUMNS,
 )
@@ -323,6 +323,9 @@ def prepare_cache(tmp_path, count=3, source=None, items=None):
     return cache
 
 
+BASE = [c for c in SOURCE_COLUMNS if c != "image_url"]
+
+
 def test_build_writes_final_csv(tmp_path):
     cache = prepare_cache(tmp_path, count=2)
     out = tmp_path / "recipes.csv"
@@ -330,8 +333,8 @@ def test_build_writes_final_csv(tmp_path):
     with open(out, newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     assert list(rows[0]) == OUT_COLUMNS
-    assert OUT_COLUMNS[: len(RECIPE_COLUMNS)] == RECIPE_COLUMNS
-    assert OUT_COLUMNS[len(RECIPE_COLUMNS):] == [
+    assert OUT_COLUMNS[: len(BASE)] == BASE
+    assert OUT_COLUMNS[len(BASE):] == [
         "name_en", "image_url", "ingredients_details_json", "meal_types_json",
         "unit_weights_json", "macros_estimated",
     ]

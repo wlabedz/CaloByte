@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from seed.prepare import SOURCE_COLUMNS, main, prepare_products, prepare_recipes
+from seed.prepare import PRODUCT_COLUMNS, SOURCE_COLUMNS, main, prepare_products, prepare_recipes
 
 KAGGLE_HEADER = [
     "", "recipe_name", "prep_time", "cook_time", "total_time", "servings",
@@ -102,24 +102,29 @@ def _usda(tmp_path, with_fdc=True):
     return d
 
 
+SEL = ["fdc_id", "name_pl", "unit_weights_json"]
+
+
 def test_prepare_products(tmp_path):
     d = _usda(tmp_path)
     sel = tmp_path / "sel.csv"
-    _write(sel, ["fdc_id", "name_pl"], [["100", "Jabłko"]])
+    _write(sel, SEL, [["100", "Jabłko", '{"piece": 180, "cup": 125.5}']])
     out = tmp_path / "products.csv"
     prepare_products(d, sel, out)
     rows = _read(out)
     assert rows == [{
         "external_id": "100", "name": "Jabłko", "name_en": "Apples, raw, with skin",
         "kcal": "52", "protein": "0.26", "fat": "0.17", "carbs": "13.8",
-        "fiber": "0",
+        "fiber": "0", "unit_weights_json": '{"piece": 180, "cup": 125.5}',
     }]
+    assert list(rows[0]) == PRODUCT_COLUMNS
+    assert PRODUCT_COLUMNS[-1] == "unit_weights_json"
 
 
 def test_missing_fdc_id(tmp_path):
     d = _usda(tmp_path)
     sel = tmp_path / "sel.csv"
-    _write(sel, ["fdc_id", "name_pl"], [["999", "Nic"]])
+    _write(sel, SEL, [["999", "Nic", "{}"]])
     with pytest.raises(ValueError, match="999"):
         prepare_products(d, sel, tmp_path / "p.csv")
 
@@ -127,9 +132,38 @@ def test_missing_fdc_id(tmp_path):
 def test_malformed_selection_row(tmp_path):
     d = _usda(tmp_path)
     sel = tmp_path / "sel.csv"
-    sel.write_text("fdc_id,name_pl\n100,Mleko 3,25%\n", encoding="utf-8")
+    sel.write_text("fdc_id,name_pl,unit_weights_json\n100,Mleko 3,25%,{}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="100"):
         prepare_products(d, sel, tmp_path / "p.csv")
+
+
+@pytest.mark.parametrize("raw", [
+    None, "", "not json", "[]", "5", '{"bucket": 1}', '{"g": 1}', '{"portion": 100}',
+    '{"piece": 0}', '{"piece": -2}', '{"piece": "x"}', '{"piece": true}',
+    '{"piece": null}',
+])
+def test_invalid_unit_weights_raise_with_fdc_id(tmp_path, raw):
+    d = _usda(tmp_path)
+    sel = tmp_path / "sel.csv"
+    _write(sel, SEL, [["100", "Jabłko", raw if raw is not None else ""]])
+    with pytest.raises(ValueError, match="100"):
+        prepare_products(d, sel, tmp_path / "p.csv")
+
+
+def test_missing_unit_weights_column_raises(tmp_path):
+    d = _usda(tmp_path)
+    sel = tmp_path / "sel.csv"
+    _write(sel, ["fdc_id", "name_pl"], [["100", "Jabłko"]])
+    with pytest.raises(ValueError, match="100"):
+        prepare_products(d, sel, tmp_path / "p.csv")
+
+
+def test_empty_unit_weights_object_is_valid(tmp_path):
+    d = _usda(tmp_path)
+    sel = tmp_path / "sel.csv"
+    _write(sel, SEL, [["100", "Jabłko", "{}"]])
+    prepare_products(d, sel, tmp_path / "p.csv")
+    assert _read(tmp_path / "p.csv")[0]["unit_weights_json"] == "{}"
 
 
 def test_cli_requires_kaggle_or_usda_dir(tmp_path, monkeypatch, capsys):
