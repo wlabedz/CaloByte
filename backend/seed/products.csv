@@ -5,13 +5,13 @@ external_id,name,name_en,kcal,protein,fat,carbs,fiber,unit_weights_json
 168013,Chleb wieloziarnisty,"Bread, multi-grain (includes whole-grain)",265,13.36,4.23,43.34,7.4,"{""slice"": 35}"
 172796,Bułka do hamburgera,"Rolls, hamburger or hotdog, plain",279,9.77,3.91,50.12,1.8,"{""piece"": 50}"
 174916,Pita pełnoziarnista,"Bread, pita, whole-wheat",262,9.8,1.71,55.89,6.1,"{""piece"": 60}"
-171267,Mleko 2%,"Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",50,3.3,1.98,4.8,0,"{""ml"": 1.03}"
-171265,"Mleko 3,25%","Milk, whole, 3.25% milkfat, with added vitamin D",61,3.15,3.25,4.8,0,"{""ml"": 1.03}"
-171269,Mleko odtłuszczone,"Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",34,3.37,0.08,4.96,0,"{""ml"": 1.03}"
-170874,Maślanka,"Milk, buttermilk, fluid, cultured, lowfat",40,3.31,1.07,4.79,0,"{""ml"": 1.03}"
-170886,Jogurt naturalny niskotłuszczowy,"Yogurt, plain, low fat",63,5.25,1.55,7.04,0,"{""ml"": 1.04}"
-171284,Jogurt naturalny pełnotłusty,"Yogurt, plain, whole milk",61,3.47,3.25,4.66,0,"{""ml"": 1.04}"
-170894,"Jogurt grecki naturalny, bez tłuszczu","Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",59,10.19,0.39,3.6,0,"{""ml"": 1.07}"
+171267,Mleko 2%,"Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",50,3.3,1.98,4.8,0,"{""ml"": 1.03, ""cup"": 258, ""tbsp"": 15.5, ""tsp"": 5.0}"
+171265,"Mleko 3,25%","Milk, whole, 3.25% milkfat, with added vitamin D",61,3.15,3.25,4.8,0,"{""ml"": 1.03, ""cup"": 258, ""tbsp"": 15.5, ""tsp"": 5.0}"
+171269,Mleko odtłuszczone,"Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",34,3.37,0.08,4.96,0,"{""ml"": 1.03, ""cup"": 258, ""tbsp"": 15.5, ""tsp"": 5.0}"
+170874,Maślanka,"Milk, buttermilk, fluid, cultured, lowfat",40,3.31,1.07,4.79,0,"{""ml"": 1.03, ""cup"": 258, ""tbsp"": 15.5, ""tsp"": 5.0}"
+170886,Jogurt naturalny niskotłuszczowy,"Yogurt, plain, low fat",63,5.25,1.55,7.04,0,"{""ml"": 1.04, ""cup"": 260, ""tbsp"": 15.5, ""tsp"": 5.0}"
+171284,Jogurt naturalny pełnotłusty,"Yogurt, plain, whole milk",61,3.47,3.25,4.66,0,"{""ml"": 1.04, ""cup"": 260, ""tbsp"": 15.5, ""tsp"": 5.0}"
+170894,"Jogurt grecki naturalny, bez tłuszczu","Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",59,10.19,0.39,3.6,0,"{""ml"": 1.07, ""cup"": 268, ""tbsp"": 16.0, ""tsp"": 5.5}"
 173414,Ser cheddar,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",403,22.87,33.31,3.37,0,{}
 170845,Ser mozzarella,"Cheese, mozzarella, whole milk",299,22.17,22.14,2.4,0,{}
 170848,Parmezan,"Cheese, parmesan, hard",392,35.75,25,3.22,0,{}
@@ -20,7 +20,7 @@ external_id,name,name_en,kcal,protein,fat,carbs,fiber,unit_weights_json
 173418,Serek śmietankowy,"Cheese, cream",350,6.15,34.44,5.52,0,{}
 171257,Śmietana kwaśna,"Cream, sour, cultured",198,2.44,19.35,4.63,0,"{""tbsp"": 15, ""tsp"": 5, ""cup"": 245}"
 170859,Śmietanka 36%,"Cream, fluid, heavy whipping",340,2.84,36.08,2.84,0,"{""ml"": 0.99, ""tbsp"": 15, ""tsp"": 5, ""cup"": 245}"
-173410,Masło solone,"Butter, salted",717,0.85,81.11,0.06,0,"{""tbsp"": 14, ""tsp"": 5, ""cup"": 227}"
+173410,Masło solone,"Butter, salted",717,0.85,81.11,0.06,0,"{""tbsp"": 14, ""tsp"": 5, ""cup"": 240}"
 171287,"Jajko kurze całe, surowe","Egg, whole, raw, fresh",143,12.56,9.51,0.72,0,"{""piece"": 50}"
 173424,Jajko kurze ugotowane na twardo,"Egg, whole, cooked, hard-boiled",155,12.58,10.61,1.12,0,"{""piece"": 50}"
 172183,"Białko jaja kurzego, surowe","Egg, white, raw, fresh",52,10.9,0.17,0.73,0,"{""piece"": 30}"
@@ -60,7 +60,7 @@ external_id,name,name_en,kcal,protein,fat,carbs,fiber,unit_weights_json
 169145,"Burak, surowy","Beets, raw",43,1.61,0.17,9.56,2.8,"{""piece"": 100}"
 168421,"Jarmuż, surowy","Kale, raw",35,2.92,1.49,4.42,4.1,{}
 169961,"Fasolka szparagowa, surowa","Beans, snap, green, raw",31,1.83,0.22,6.97,2.7,{}
-170419,"Groszek zielony, surowy","Peas, green, raw",81,5.42,0.4,14.45,5.7,{}
+170419,"Groszek zielony, surowy","Peas, green, raw",81,5.42,0.4,14.45,5.7,"{""cup"": 145}"
 171705,"Awokado, surowe","Avocados, raw, all commercial varieties",160,2,14.66,8.53,6.7,"{""piece"": 140}"
 171688,"Jabłko ze skórką, surowe","Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",52,0.26,0.17,13.81,2.4,"{""piece"": 150}"
 173944,"Banan, surowy","Bananas, raw",89,1.09,0.33,22.84,2.6,"{""piece"": 120}"
@@ -77,7 +77,7 @@ external_id,name,name_en,kcal,protein,fat,carbs,fiber,unit_weights_json
 168877,"Ryż biały długoziarnisty, surowy","Rice, white, long-grain, regular, raw, enriched",365,7.13,0.66,79.95,1.3,"{""tbsp"": 12, ""tsp"": 4, ""cup"": 190}"
 169753,"Ryż biały długoziarnisty, ugotowany","Rice, white, long-grain, regular, cooked, enriched, with salt",130,2.69,0.28,28.17,0.4,"{""tbsp"": 10, ""tsp"": 3, ""cup"": 165}"
 169703,"Ryż brązowy długoziarnisty, surowy","Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",367,7.54,3.2,76.25,3.6,"{""tbsp"": 12, ""tsp"": 4, ""cup"": 190}"
-169704,"Ryż brązowy długoziarnisty, ugotowany","Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",123,2.74,0.97,25.58,1.6,"{""tbsp"": 12, ""tsp"": 4, ""cup"": 195}"
+169704,"Ryż brązowy długoziarnisty, ugotowany","Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",123,2.74,0.97,25.58,1.6,"{""tbsp"": 10, ""tsp"": 3, ""cup"": 165}"
 170686,"Kasza gryczana prażona, ugotowana","Buckwheat groats, roasted, cooked",92,3.38,0.62,19.94,2.7,"{""tbsp"": 10, ""tsp"": 3, ""cup"": 170}"
 169736,Makaron suchy,"Pasta, dry, enriched",371,13.04,1.51,74.67,3.2,{}
 169737,Makaron ugotowany,"Pasta, cooked, enriched, without added salt",158,5.8,0.93,30.86,1.8,{}
@@ -90,20 +90,20 @@ external_id,name,name_en,kcal,protein,fat,carbs,fiber,unit_weights_json
 171017,Olej słonecznikowy,"Oil, sunflower, linoleic (less than 60%)",884,0,100,0,0,"{""ml"": 0.92, ""tbsp"": 14, ""tsp"": 4.6, ""cup"": 230}"
 171412,Olej kokosowy,"Oil, coconut",892,0,99.06,0,0,"{""ml"": 0.92, ""tbsp"": 14, ""tsp"": 4.6, ""cup"": 230}"
 171401,Smalec,Lard,902,0,100,0,0,"{""tbsp"": 13, ""tsp"": 4.5, ""cup"": 205}"
-171018,Margaryna,"Margarine, regular, hard, soybean (hydrogenated)",719,0.9,80.5,0.9,0,"{""tbsp"": 14, ""tsp"": 5, ""cup"": 227}"
+171018,Margaryna,"Margarine, regular, hard, soybean (hydrogenated)",719,0.9,80.5,0.9,0,"{""tbsp"": 14, ""tsp"": 5, ""cup"": 240}"
 169655,Cukier biały,"Sugars, granulated",387,0,0,99.98,0,"{""tbsp"": 13, ""tsp"": 4.2, ""cup"": 215}"
 168833,Cukier brązowy,"Sugars, brown",380,0.12,0,98.09,0,"{""tbsp"": 12, ""tsp"": 4, ""cup"": 200}"
 169640,Miód,Honey,304,0.3,0,82.4,0.2,"{""tbsp"": 21, ""tsp"": 7, ""cup"": 350}"
 169661,Syrop klonowy,"Syrups, maple",260,0.04,0.06,67.04,0,"{""tbsp"": 20, ""tsp"": 7, ""cup"": 330}"
 170273,Czekolada gorzka 70-85%,"Chocolate, dark, 70-85% cacao solids",598,7.79,42.63,45.9,10.9,{}
-173227,"Herbata czarna, napar","Beverages, tea, black, brewed, prepared with tap water",1,0,0,0.3,0,"{""ml"": 1.0}"
-171890,"Kawa czarna, napar","Beverages, coffee, brewed, prepared with tap water",1,0.12,0.02,0,0,"{""ml"": 1.0}"
-169098,Sok pomarańczowy,"Orange juice, raw (Includes foods for USDA's Food Distribution Program)",45,0.7,0.2,10.4,0.2,"{""ml"": 1.04}"
-174852,Cola,"Beverages, carbonated, cola, regular",42,0,0.25,10.36,0,"{""ml"": 1.04}"
-174832,Napój migdałowy niesłodzony,"Beverages, almond milk, unsweetened, shelf stable",15,0.4,0.96,1.31,0.2,"{""ml"": 1.0}"
-173647,Woda z kranu,"Beverages, water, tap, drinking",0,0,0,0,0,"{""ml"": 1.0}"
+173227,"Herbata czarna, napar","Beverages, tea, black, brewed, prepared with tap water",1,0,0,0.3,0,"{""ml"": 1.0, ""cup"": 250}"
+171890,"Kawa czarna, napar","Beverages, coffee, brewed, prepared with tap water",1,0.12,0.02,0,0,"{""ml"": 1.0, ""cup"": 250}"
+169098,Sok pomarańczowy,"Orange juice, raw (Includes foods for USDA's Food Distribution Program)",45,0.7,0.2,10.4,0.2,"{""ml"": 1.04, ""cup"": 260}"
+174852,Cola,"Beverages, carbonated, cola, regular",42,0,0.25,10.36,0,"{""ml"": 1.04, ""cup"": 260}"
+174832,Napój migdałowy niesłodzony,"Beverages, almond milk, unsweetened, shelf stable",15,0.4,0.96,1.31,0.2,"{""ml"": 1.0, ""cup"": 250}"
+173647,Woda z kranu,"Beverages, water, tap, drinking",0,0,0,0,0,"{""ml"": 1.0, ""cup"": 250}"
 172420,"Soczewica, surowa","Lentils, raw",352,24.63,1.06,63.35,10.7,"{""tbsp"": 12, ""tsp"": 4, ""cup"": 200}"
 173757,"Ciecierzyca, ugotowana","Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",164,8.86,2.59,27.42,7.6,"{""tbsp"": 10, ""tsp"": 3, ""cup"": 170}"
-170567,Migdały,"Nuts, almonds",579,21.15,49.93,21.55,12.5,"{""piece"": 1.2}"
-170187,Orzechy włoskie,"Nuts, walnuts, english",654,15.23,65.21,13.71,6.7,{}
+170567,Migdały,"Nuts, almonds",579,21.15,49.93,21.55,12.5,"{""piece"": 1.2, ""cup"": 145, ""tbsp"": 9}"
+170187,Orzechy włoskie,"Nuts, walnuts, english",654,15.23,65.21,13.71,6.7,"{""cup"": 110, ""tbsp"": 7}"
 172470,Masło orzechowe,"Peanut butter, smooth style, without salt",598,22.21,51.36,22.31,5,"{""tbsp"": 16, ""tsp"": 5, ""cup"": 265}"

@@ -6,6 +6,14 @@ from calobyte.catalog.constants import UNITS
 
 SEED = Path(__file__).parent.parent / "seed"
 BREAD_IDS = {"172688", "174924", "172684", "168013"}
+LIQUID_IDS = {
+    "171267", "171265", "171269", "170874", "170886", "171284", "170894",
+    "169098", "174852", "174832", "173647", "173227", "171890",
+}
+BOUNDS = {
+    "piece": (1, 400), "slice": (15, 80), "tbsp": (3, 30), "tsp": (1, 10),
+    "cup": (50, 400), "ml": (0.85, 1.5),
+}
 
 
 def read(path):
@@ -28,7 +36,9 @@ def test_products_have_sane_unit_weights():
     for row in read(SEED / "products.csv"):
         weights = _weights(row)
         assert set(weights) <= set(UNITS) - {"g", "portion"}
-        assert all(0 < w <= 2000 for w in weights.values())
+        for unit, weight in weights.items():
+            low, high = BOUNDS[unit]
+            assert low <= weight <= high, (row["name"], unit, weight)
 
 
 def test_selection_and_products_agree_on_unit_weights():
@@ -62,3 +72,20 @@ def test_ml_weights_are_plausible_densities():
             assert 0.75 <= w["cup"] / (w["ml"] * 250) <= 1.25, row["name"]
         if "ml" in w and "tbsp" in w:
             assert 0.75 <= w["tbsp"] / (w["ml"] * 15) <= 1.25, row["name"]
+
+
+def test_product_names_match_in_both_files():
+    selection = {r["fdc_id"]: r["name_pl"] for r in read(SEED / "usda_selection.csv")}
+    products = {r["external_id"]: r["name"] for r in read(SEED / "products.csv")}
+    assert selection == products
+
+
+def test_liquids_have_ml_and_cup():
+    products = {r["external_id"]: r for r in read(SEED / "products.csv")}
+    for fdc_id in LIQUID_IDS:
+        w = _weights(products[fdc_id])
+        assert {"ml", "cup"} <= set(w), products[fdc_id]["name"]
+
+
+def test_enough_products_have_units():
+    assert sum(1 for r in read(SEED / "products.csv") if _weights(r)) >= 65

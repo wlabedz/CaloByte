@@ -5,13 +5,13 @@ fdc_id,name_pl,unit_weights_json
 168013,Chleb wieloziarnisty,"{""slice"": 35}"
 172796,Bułka do hamburgera,"{""piece"": 50}"
 174916,Pita pełnoziarnista,"{""piece"": 60}"
-171267,Mleko 2%,"{""ml"": 1.03}"
-171265,"Mleko 3,25%","{""ml"": 1.03}"
-171269,Mleko odtłuszczone,"{""ml"": 1.03}"
-170874,Maślanka,"{""ml"": 1.03}"
-170886,Jogurt naturalny niskotłuszczowy,"{""ml"": 1.04}"
-171284,Jogurt naturalny pełnotłusty,"{""ml"": 1.04}"
-170894,"Jogurt grecki naturalny, bez tłuszczu","{""ml"": 1.07}"
+171267,Mleko 2%,"{""ml"": 1.03, ""cup"": 258, ""tbsp"": 15.5, ""tsp"": 5.0}"
+171265,"Mleko 3,25%","{""ml"": 1.03, ""cup"": 258, ""tbsp"": 15.5, ""tsp"": 5.0}"
+171269,Mleko odtłuszczone,"{""ml"": 1.03, ""cup"": 258, ""tbsp"": 15.5, ""tsp"": 5.0}"
+170874,Maślanka,"{""ml"": 1.03, ""cup"": 258, ""tbsp"": 15.5, ""tsp"": 5.0}"
+170886,Jogurt naturalny niskotłuszczowy,"{""ml"": 1.04, ""cup"": 260, ""tbsp"": 15.5, ""tsp"": 5.0}"
+171284,Jogurt naturalny pełnotłusty,"{""ml"": 1.04, ""cup"": 260, ""tbsp"": 15.5, ""tsp"": 5.0}"
+170894,"Jogurt grecki naturalny, bez tłuszczu","{""ml"": 1.07, ""cup"": 268, ""tbsp"": 16.0, ""tsp"": 5.5}"
 173414,Ser cheddar,{}
 170845,Ser mozzarella,{}
 170848,Parmezan,{}
@@ -20,7 +20,7 @@ fdc_id,name_pl,unit_weights_json
 173418,Serek śmietankowy,{}
 171257,Śmietana kwaśna,"{""tbsp"": 15, ""tsp"": 5, ""cup"": 245}"
 170859,Śmietanka 36%,"{""ml"": 0.99, ""tbsp"": 15, ""tsp"": 5, ""cup"": 245}"
-173410,Masło solone,"{""tbsp"": 14, ""tsp"": 5, ""cup"": 227}"
+173410,Masło solone,"{""tbsp"": 14, ""tsp"": 5, ""cup"": 240}"
 171287,"Jajko kurze całe, surowe","{""piece"": 50}"
 173424,Jajko kurze ugotowane na twardo,"{""piece"": 50}"
 172183,"Białko jaja kurzego, surowe","{""piece"": 30}"
@@ -60,7 +60,7 @@ fdc_id,name_pl,unit_weights_json
 169145,"Burak, surowy","{""piece"": 100}"
 168421,"Jarmuż, surowy",{}
 169961,"Fasolka szparagowa, surowa",{}
-170419,"Groszek zielony, surowy",{}
+170419,"Groszek zielony, surowy","{""cup"": 145}"
 171705,"Awokado, surowe","{""piece"": 140}"
 171688,"Jabłko ze skórką, surowe","{""piece"": 150}"
 173944,"Banan, surowy","{""piece"": 120}"
@@ -77,7 +77,7 @@ fdc_id,name_pl,unit_weights_json
 168877,"Ryż biały długoziarnisty, surowy","{""tbsp"": 12, ""tsp"": 4, ""cup"": 190}"
 169753,"Ryż biały długoziarnisty, ugotowany","{""tbsp"": 10, ""tsp"": 3, ""cup"": 165}"
 169703,"Ryż brązowy długoziarnisty, surowy","{""tbsp"": 12, ""tsp"": 4, ""cup"": 190}"
-169704,"Ryż brązowy długoziarnisty, ugotowany","{""tbsp"": 12, ""tsp"": 4, ""cup"": 195}"
+169704,"Ryż brązowy długoziarnisty, ugotowany","{""tbsp"": 10, ""tsp"": 3, ""cup"": 165}"
 170686,"Kasza gryczana prażona, ugotowana","{""tbsp"": 10, ""tsp"": 3, ""cup"": 170}"
 169736,Makaron suchy,{}
 169737,Makaron ugotowany,{}
@@ -90,20 +90,20 @@ fdc_id,name_pl,unit_weights_json
 171017,Olej słonecznikowy,"{""ml"": 0.92, ""tbsp"": 14, ""tsp"": 4.6, ""cup"": 230}"
 171412,Olej kokosowy,"{""ml"": 0.92, ""tbsp"": 14, ""tsp"": 4.6, ""cup"": 230}"
 171401,Smalec,"{""tbsp"": 13, ""tsp"": 4.5, ""cup"": 205}"
-171018,Margaryna,"{""tbsp"": 14, ""tsp"": 5, ""cup"": 227}"
+171018,Margaryna,"{""tbsp"": 14, ""tsp"": 5, ""cup"": 240}"
 169655,Cukier biały,"{""tbsp"": 13, ""tsp"": 4.2, ""cup"": 215}"
 168833,Cukier brązowy,"{""tbsp"": 12, ""tsp"": 4, ""cup"": 200}"
 169640,Miód,"{""tbsp"": 21, ""tsp"": 7, ""cup"": 350}"
 169661,Syrop klonowy,"{""tbsp"": 20, ""tsp"": 7, ""cup"": 330}"
 170273,Czekolada gorzka 70-85%,{}
-173227,"Herbata czarna, napar","{""ml"": 1.0}"
-171890,"Kawa czarna, napar","{""ml"": 1.0}"
-169098,Sok pomarańczowy,"{""ml"": 1.04}"
-174852,Cola,"{""ml"": 1.04}"
-174832,Napój migdałowy niesłodzony,"{""ml"": 1.0}"
-173647,Woda z kranu,"{""ml"": 1.0}"
+173227,"Herbata czarna, napar","{""ml"": 1.0, ""cup"": 250}"
+171890,"Kawa czarna, napar","{""ml"": 1.0, ""cup"": 250}"
+169098,Sok pomarańczowy,"{""ml"": 1.04, ""cup"": 260}"
+174852,Cola,"{""ml"": 1.04, ""cup"": 260}"
+174832,Napój migdałowy niesłodzony,"{""ml"": 1.0, ""cup"": 250}"
+173647,Woda z kranu,"{""ml"": 1.0, ""cup"": 250}"
 172420,"Soczewica, surowa","{""tbsp"": 12, ""tsp"": 4, ""cup"": 200}"
 173757,"Ciecierzyca, ugotowana","{""tbsp"": 10, ""tsp"": 3, ""cup"": 170}"
-170567,Migdały,"{""piece"": 1.2}"
-170187,Orzechy włoskie,{}
+170567,Migdały,"{""piece"": 1.2, ""cup"": 145, ""tbsp"": 9}"
+170187,Orzechy włoskie,"{""cup"": 110, ""tbsp"": 7}"
 172470,Masło orzechowe,"{""tbsp"": 16, ""tsp"": 5, ""cup"": 265}"
