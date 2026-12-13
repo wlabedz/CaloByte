@@ -1,5 +1,6 @@
 """Recipe search for the chat: the model's search_recipes tool runs on our `recipes` table."""
 
+import re
 import uuid
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TypedDict
@@ -13,6 +14,9 @@ from calobyte.catalog.service import recipe_order
 from calobyte.chat.diets import stems_for
 
 DEFAULT_LIMIT = 8
+SEPARATORS = "()[]{}/\\\"'„”“«»‘’´,.;:-–—+*\u00a0\u2007\u202f \t\n\r\f\v"
+SEPARATOR_PATTERN = "[" + "".join(f"\\u{ord(char):04x}" for char in SEPARATORS) + "]+"
+SEPARATOR_RE = re.compile(SEPARATOR_PATTERN)
 
 
 class FoundRecipe(TypedDict):
@@ -61,14 +65,13 @@ def search_recipes(
     max_calories: int | None = None,
     min_protein: int | None = None,
     exclude_ingredients: list[str] | None = None,
-    diets: list[str] | None = None,
+    diets: list[str] | str | None = None,
     limit: int = DEFAULT_LIMIT,
 ) -> list[FoundRecipe]:
     ingredients = func.lower(func.array_to_string(Recipe.ingredients_text, " "))
     name = func.lower(Recipe.name)
-    haystack = func.lower(
-        func.concat(" ", Recipe.name, " ", func.array_to_string(Recipe.ingredients_text, " "))
-    )
+    text = func.concat(" ", Recipe.name, " ", func.array_to_string(Recipe.ingredients_text, " "))
+    haystack = func.regexp_replace(func.lower(text), SEPARATOR_PATTERN, " ", "g")
     category = category.strip()
     diet_stems = stems_for(diets or [])
     words = query.split()
@@ -77,7 +80,8 @@ def search_recipes(
     for word in words:
         conditions.append(or_(_contains(name, word), _contains(ingredients, word)))
     # There are no diet tags in the dataset, so diets and allergies exclude ingredients.
-    excluded = [*filter(None, (w.strip() for w in exclude_ingredients or [])), *diet_stems]
+    typed = (SEPARATOR_RE.sub(" ", w.lower()).strip() for w in exclude_ingredients or [])
+    excluded = [*filter(None, typed), *diet_stems]
     conditions.extend(not_(_contains(haystack, word)) for word in excluded)
 
     if category:

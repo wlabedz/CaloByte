@@ -11,17 +11,17 @@ MEAT = (
     "wieprz", "jagnię", "baran", "cielę", "dziczyzn", "boczek", "boczk", "bekon", "szynk",
     "szynek", "wędlin", "kiełbas", "kabanos", "parówk", "parówek", "chorizo", "salami",
     "pancett", "prosciutt", "mortadel", "salceson", "kaszank", "kaszanek", "pasztet", "mięs",
-    "mielonk", "drób", "drobiu", "drobiow", "schab", "polędwic", "karkówk", "karkówek", "żeber",
-    "łopatk", "łopatek", "golon", " udk", " udek", "skrzydeł", "pierś", "piersi", "kotlet",
-    "stek", "wątrób", "wątrob", "flak", "smalec", "smalc", "słonin", "rosół", "rosoł",
-    "żelatyn",
+    "mielonk", "drób", "podrob", "podrób", "drobiu", "drobiow", "schab", "polędwic", "karkówk",
+    "karkówek", "żeber", "łopatk", "łopatek", "golon", " udk", " udek", "skrzydeł", "pierś",
+    "piersi", "kotlet", "stek", "wątrób", "wątrob", "flak", "smalec", "smalc", "słonin",
+    "rosół", "rosoł", "żelatyn",
 )
 
 FISH = (
-    "ryb", "łoso", "tuńczyk", "dorsz", "dorad", "tilapi", "anchois", "śledź", "śledzi",
-    "makrel", "sardyn", "sardel", "karp", "pstrąg", "mintaj", "mirun", "sandacz", "okoń",
-    "okoni", "szczupak", "węgorz", "halibut", "morszczuk", " sola", "flądr", "kawior", " ikr",
-    "szprot", "sushi", "surimi",
+    "ryb", "łoso", "tuńczyk", "dorsz", "dorad", "tilapi", "anchois", "anchov", "śledź",
+    "śledzi", "makrel", "sardyn", "sardel", "karp", "pstrąg", "mintaj", "mirun", "sandacz",
+    "okoń", "okoni", "szczupak", "węgorz", "halibut", "morszczuk", " sola", "flądr", "kawior",
+    " ikr", "szprot", "sushi", "surimi",
 )
 
 SHELLFISH = (
@@ -101,7 +101,9 @@ DIETS: dict[str, tuple[str, ...]] = {
 }
 
 
-def stems_for(names: list[str]) -> tuple[str, ...]:
+def stems_for(names: list[str] | str) -> tuple[str, ...]:
+    if isinstance(names, str):
+        names = [names]
     unknown = [name for name in names if not isinstance(name, str) or name not in DIETS]
     if unknown:
         raise UnknownDietError(unknown)

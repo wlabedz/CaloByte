@@ -314,6 +314,7 @@ MEAT_LINES = [
     "100 g salcesonu", "mortadela", "100 g mortadeli", "rosół", "500 ml rosołu", "kostka rosołowa",
     "1 łyżeczka żelatyny", "żelatyna", "dziczyzna", "flaki", "500 g flaków", "wędlina", "200 g wędlin",
     "drób", "500 g drobiu", "mięso drobiowe", "mięso", "boczek wędzony",
+    "podroby", "200 g podrobów", "podrób", "podróbki",
 ]
 
 FISH_LINES = [
@@ -327,6 +328,7 @@ FISH_LINES = [
     "halibut", "300 g halibuta", "morszczuk", "2 filety morszczuka", "dorada", "2 dorady", "3 dorad",
     "1 dorada", "sola", "2 sola", "flądra", "2 flądry", "400 g flądr", "kawior", "50 g kawioru",
     "ikra", "200 g ikry", "szprotki", "sushi", "surimi", "łosoś wędzony", "sos rybny",
+    "anchovy", "6 anchovies", "filet anchovy",
 ]
 
 SHELLFISH_LINES = [
@@ -428,23 +430,77 @@ PLAIN_LINES = [
 ]
 
 
-def hidden_by(diet, line):
-    text = " " + line.lower()
-    return any(stem in text for stem in diets.DIETS[diet])
+def shown_lines(db, diet, lines):
+    db.add_all(
+        Recipe(name=f"R{i:04d}", source=RecipeSource.kaggle, external_id=f"p-{i}", servings=2,
+               ingredients_text=[line], directions="d", kcal=400, protein=20, fat=10, carbs=50, fiber=3)
+        for i, line in enumerate(lines)
+    )
+    db.commit()
+    found = recipe_search.search_recipes(db, diets=[diet], limit=len(lines))
+    return {lines[int(r["title"][1:])] for r in found}
 
 
 @pytest.mark.parametrize("diet", list(ALLERGEN_LINES))
-def test_diet_stems_hide_nominative_genitive_and_plural_forms(diet):
-    missed = [line for line in ALLERGEN_LINES[diet] if not hidden_by(diet, line)]
+def test_diet_stems_hide_nominative_genitive_and_plural_forms(db_session, diet):
+    lines = ALLERGEN_LINES[diet]
 
-    assert missed == []
+    assert sorted(shown_lines(db_session, diet, lines)) == []
 
 
 @pytest.mark.parametrize("diet", list(diets.DIETS))
-def test_diet_stems_leave_everyday_plain_ingredients_alone(diet):
-    hidden = [line for line in PLAIN_LINES if hidden_by(diet, line)]
+def test_diet_stems_leave_everyday_plain_ingredients_alone(db_session, diet):
+    assert shown_lines(db_session, diet, PLAIN_LINES) == set(PLAIN_LINES)
 
-    assert hidden == []
+
+PUNCTUATED_LINES = [
+    ("bez jaj", ["(beza)", "/beza", '"beza"', "'beza'", "beza.", "beza,", "beza;", "beza:", "–beza",
+                 "—beza", "+beza", "*beza*", "[beza]", "„beza”", "deser-beza", "100\u00a0g\u00a0bezy"]),
+    ("bez ryb", ["(ikra)", "sałatka-ikra", "100\u00a0g\u00a0ikry", "sałatka/ikra", "składnik: ikra"]),
+    ("bez soi", ["mleko/soi", "(soi)", "ser,soi"]),
+    ("bez glutenu", ["(pita)", "kasza (pity)", "„uszka”", "chleb\npita", "zupa\t uszka", "«uszka»"]),
+    ("bez skorupiaków i mięczaków", ["/rak", "(rak)", "zupa-rak"]),
+    ("wegetariańska", ["(podroby)", "100 g podrobów", "podróbki", "(anchovy)", "5 anchovy"]),
+]
+
+
+@pytest.mark.parametrize("diet,lines", PUNCTUATED_LINES, ids=[d for d, _ in PUNCTUATED_LINES])
+def test_word_start_stems_match_after_punctuation_and_odd_whitespace(db_session, diet, lines):
+    assert shown_lines(db_session, diet, lines) == set()
+
+
+def test_word_start_stems_do_not_match_inside_everyday_words(db_session):
+    lines = ["1 puszka pomidorów", "(puszka)", "400 g fasoli", "fasola (czerwona)", "solone kapary",
+             "1 szczypta soli", "1 pęczek pietruszki"]
+    for diet in ("bez glutenu", "bez ryb", "wegetariańska", "bez skorupiaków i mięczaków"):
+        assert shown_lines(db_session, diet, lines) == set(lines)
+        db_session.query(Recipe).delete()
+        db_session.commit()
+
+
+def test_excluded_words_from_the_model_ignore_punctuation_like_the_haystack(db_session):
+    make_recipe(db_session, "Napój 1", ingredients=("1 l Coca-Cola",))
+    make_recipe(db_session, "Napój 2", ingredients=("1 l coca cola",))
+    make_recipe(db_session, "Napój 3", ingredients=("1 l COCA  –  COLA",))
+    make_recipe(db_session, "Woda", ingredients=("1 l wody",))
+    make_recipe(db_session, "Mleko 50", ingredients=("mleko 50% tłuszczu",))
+    make_recipe(db_session, "Zupa 500", ingredients=("500 g jarzyn",))
+
+    assert search(db_session, exclude_ingredients=["coca-cola"]) == ["Mleko 50", "Woda", "Zupa 500"]
+    assert search(db_session, exclude_ingredients=["Coca Cola"]) == ["Mleko 50", "Woda", "Zupa 500"]
+    assert search(db_session, exclude_ingredients=["(coca-cola)"]) == ["Mleko 50", "Woda", "Zupa 500"]
+    assert search(db_session, exclude_ingredients=["50%"]) == ["Napój 1", "Napój 2", "Napój 3", "Woda", "Zupa 500"]
+    assert search(db_session, exclude_ingredients=["-", " . ", "()"]) == [
+        "Mleko 50", "Napój 1", "Napój 2", "Napój 3", "Woda", "Zupa 500"]
+
+
+def test_a_single_diet_name_given_as_a_string_is_a_one_element_list(db_session):
+    make_recipe(db_session, "Owsianka", ingredients=("240 ml mleka",))
+    make_recipe(db_session, "Ryż", ingredients=("ryż",))
+
+    assert search(db_session, diets="bez laktozy") == ["Ryż"]
+    with pytest.raises(diets.UnknownDietError):
+        recipe_search.search_recipes(db_session, diets="keto")
 
 
 def test_every_diet_has_a_probe_list():
