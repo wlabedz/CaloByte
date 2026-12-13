@@ -1,6 +1,6 @@
 <header class="page-header">
   <p class="eyebrow">Historia</p>
-  <h1 class="page-title">Przegląd dni</h1>
+  <h1 class="page-title">Plan i przegląd dni</h1>
   @if (trend(); as trend) {
     <p class="trend">
       Średnio <strong>{{ trend.averageKcal | number: '1.0-0' }} kcal</strong> dziennie
@@ -15,6 +15,66 @@
 @if (errorMessage(); as message) {
   <p class="alert" role="alert">{{ message }}</p>
 } @else if (targets(); as targets) {
+  <section class="plan" aria-labelledby="plan-heading">
+    <div class="section-header">
+      <h2 id="plan-heading" class="section-title">Plan na {{ plan().length }} dni</h2>
+      <p class="section-note">
+        {{ plannedCount() | i18nPlural: plannedLabels }}
+      </p>
+    </div>
+    <ol class="plan-days">
+      @for (day of plan(); track day.date) {
+        <li class="card plan-day" [class.empty]="day.meals.length === 0">
+          <div class="plan-day-header">
+            <h3 class="day-name">
+              <span class="plan-weekday">{{ day.date | date: 'EEEE' }}</span>
+              <time class="day-date" [attr.datetime]="day.date">{{
+                day.date | date: 'd MMM'
+              }}</time>
+            </h3>
+            @if (day.meals.length > 0) {
+              <p class="plan-kcal">
+                <strong>{{ day.totals.kcal | number: '1.0-0' }}</strong> /
+                {{ targets.kcal | number: '1.0-0' }} kcal
+              </p>
+            }
+          </div>
+
+          @if (day.meals.length > 0) {
+            <ul class="plan-meals">
+              @for (meal of day.meals; track meal.id) {
+                <li>
+                  <span class="meal-type">{{ mealTypeLabels[meal.meal_type] }}</span>
+                  <span class="plan-meal-name">{{ meal.name }}</span>
+                  <span class="meal-kcal">{{ meal.total_kcal | number: '1.0-0' }} kcal</span>
+                  <button
+                    type="button"
+                    class="remove-button"
+                    [attr.aria-label]="'Usuń z planu ' + meal.name"
+                    (click)="deletePlanned(meal)"
+                  >
+                    Usuń
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="plan-empty">Nic nie zaplanowano.</p>
+          }
+
+          <a
+            class="plan-add"
+            routerLink="/meals/new"
+            [queryParams]="{ date: day.date }"
+            [attr.aria-label]="'Zaplanuj posiłek: ' + (day.date | date: 'EEEE, d MMMM')"
+            >+ Zaplanuj</a
+          >
+        </li>
+      }
+    </ol>
+  </section>
+
+  <h2 class="section-title past-heading">Minione dni</h2>
   @if (days().length > 0) {
     <ol class="days">
       @for (day of days(); track day.date) {

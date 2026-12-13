@@ -128,6 +128,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: Q-005 bez zmiany statusu, kontekst uzupełniony o nowy układ katalogów
 - Uwagi: autor PR (2026-12-12): płaski katalog był nieczytelny, a zasady mają obowiązywać ludzi i AI pracujących nad backendem. Bez synchronizacji z Miro. `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-12] ingest code (PR) | feat-meal-planning
+- Zmienione: architecture/frontend.md (plan na 7 dni w Historii, `core/planning.ts`, AddMeal z `?date=`; rozbieżność z Miro zawężona do braku osobnego statusu planu), entities/meals.md (plan jako posiłek z przyszłą datą; `features/history/` w `sources`), entities/meal_items.md (tylko `code_sha`, zmiana w AddMeal nie dotyczy składników). Usunięta zdublowana linia `code_sha`; `code_sha` → 96294ad.
+- Pytania: bez zmian
+- Uwagi: zaplanowany posiłek to posiłek z przyszłą datą, bez zmian w bazie (wybór przy implementacji). `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07
