@@ -2,7 +2,8 @@ import csv
 import json
 from pathlib import Path
 
-from calobyte.catalog.constants import UNITS
+from calobyte.catalog.constants import CATEGORIES, MEAL_TYPES, UNITS
+from seed import translate
 
 SEED = Path(__file__).parent.parent / "seed"
 BREAD_IDS = {"172688", "174924", "172684", "168013"}
@@ -10,6 +11,7 @@ LIQUID_IDS = {
     "171267", "171265", "171269", "170874", "170886", "171284", "170894",
     "169098", "174852", "174832", "173647", "173227", "171890",
 }
+POLISH_LETTERS = set("ąćęłńóśźż")
 BOUNDS = {
     "piece": (1, 400), "slice": (15, 80), "tbsp": (3, 30), "tsp": (1, 10),
     "cup": (50, 400), "ml": (0.85, 1.5),
@@ -89,3 +91,50 @@ def test_liquids_have_ml_and_cup():
 
 def test_enough_products_have_units():
     assert sum(1 for r in read(SEED / "products.csv") if _weights(r)) >= 65
+
+
+def _recipes():
+    return read(SEED / "recipes.csv")
+
+
+def test_recipes_are_complete_and_unique():
+    rows = _recipes()
+    assert len(rows) == 960
+    assert len({r["source_url"] for r in rows}) == 960
+    assert len({r["external_id"] for r in rows}) == 960
+    assert set(translate.RECIPE_COLUMNS) <= set(rows[0])
+    assert all(r["image_url"].startswith("https://") for r in rows)
+    assert all(r["category"] in CATEGORIES for r in rows)
+
+
+def test_recipe_text_is_polish():
+    rows = _recipes()
+    sources = {r["external_id"]: r for r in read(SEED / "recipes_en.csv")}
+    for row in rows:
+        assert row["name"], row["external_id"]
+        assert row["name_en"] == sources[row["external_id"]]["name"], row["external_id"]
+        assert json.loads(row["ingredients_json"]) != json.loads(
+            sources[row["external_id"]]["ingredients_json"]
+        ), row["external_id"]
+        assert row["directions"] != sources[row["external_id"]]["directions"], row["external_id"]
+    renamed = sum(1 for r in rows if r["name"] != r["name_en"])
+    assert renamed >= 0.9 * len(rows)
+    with_polish = sum(1 for r in rows if POLISH_LETTERS & set(r["directions"].lower()))
+    assert with_polish >= 0.95 * len(rows)
+
+
+def test_recipe_json_columns_are_valid():
+    for row in _recipes():
+        ingredients = json.loads(row["ingredients_json"])
+        details = json.loads(row["ingredients_details_json"])
+        assert isinstance(ingredients, list) and ingredients, row["external_id"]
+        assert isinstance(details, list) and len(details) == len(ingredients), row["external_id"]
+        assert set(json.loads(row["meal_types_json"])) <= set(MEAL_TYPES), row["external_id"]
+        weights = json.loads(row["unit_weights_json"])
+        assert set(weights) <= set(UNITS), row["external_id"]
+        assert "portion" in weights, row["external_id"]
+        assert all(w > 0 for w in weights.values()), row["external_id"]
+
+
+def test_translation_cache_has_no_problems():
+    assert translate.check(SEED / "recipes_en.csv", SEED / "recipe_translations.jsonl") == []
