@@ -14,14 +14,14 @@ MEAT = (
     "mielonk", "drób", "podrob", "podrób", "drobiu", "drobiow", "schab", "polędwic", "karkówk",
     "karkówek", "żeber", "łopatk", "łopatek", "golon", " udk", " udek", "skrzydeł", "pierś",
     "piersi", "kotlet", "stek", "wątrób", "wątrob", "flak", "smalec", "smalc", "słonin",
-    "rosół", "rosoł", "żelatyn",
+    "rosół", "rosoł", "żelatyn", "galaretk",
 )
 
 FISH = (
     "ryb", "łoso", "tuńczyk", "dorsz", "dorad", "tilapi", "anchois", "anchov", "śledź",
     "śledzi", "makrel", "sardyn", "sardel", "karp", "pstrąg", "mintaj", "mirun", "sandacz",
     "okoń", "okoni", "szczupak", "węgorz", "halibut", "morszczuk", " sola", "flądr", "kawior",
-    " ikr", "szprot", "sushi", "surimi",
+    " ikr", "szprot", "sushi", "surimi", "worcester",
 )
 
 SHELLFISH = (
@@ -55,7 +55,7 @@ GLUTEN = (
     "semolin", "pęczak", "naleśnik", "pierog", "pieróg", "pierożk", " uszk", " uszek", "pizz",
     "rogal", "croissant", "kajzer", "paluszk", "wafl", "wafel", "pączk", "pączek", "strudel",
     "strudl", "piw", "słód", "słodu", "słodów", "słodow", "sos soj", "sosu soj", "sosem soj",
-    "sosie soj", "sosy soj", "sosów soj", "tamari",
+    "sosie soj", "sosy soj", "sosów soj", "tamari", "herbatnik", "biszkopt", "spód", " spod",
 )
 
 NUTS = (

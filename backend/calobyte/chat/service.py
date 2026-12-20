@@ -46,9 +46,10 @@ Zasady wyszukiwania:
   kroku). Potem odpowiedz z tym, co masz.
 - Baza nie ma tagów diet, a wykluczanie po nazwach składników jest przybliżone. Dla diet i
   alergii z listy ({", ".join(diets.DIETS)}) zawsze podawaj nazwę w parametrze diets, bo
-  narzędzie samo zna wszystkie pasujące słowa. Dla każdej innej alergii lub niechcianego
-  składnika użyj exclude_ingredients z krótkimi rdzeniami słów i wykluczaj raczej więcej niż
-  mniej, gdy nie masz pewności.
+  narzędzie samo zna wszystkie pasujące słowa.
+- Dieta "bez nabiału", "bezmleczna" i "bez mleka" to w parametrze diets "bez laktozy".
+- Dla każdej innej alergii lub niechcianego składnika użyj exclude_ingredients z krótkimi
+  rdzeniami słów i wykluczaj raczej więcej niż mniej, gdy nie masz pewności.
 - Przy alergii przypomnij w odpowiedzi, że użytkownik powinien sprawdzić skład na stronie
   przepisu, bo wykluczanie po nazwach składników nie daje gwarancji.
 - Gdy układasz jadłospis na dzień, rozdziel kalorie między posiłki. Suma kalorii ma być

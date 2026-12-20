@@ -67,7 +67,7 @@ def search_recipes(
     category: str = "",
     max_calories: int | None = None,
     min_protein: int | None = None,
-    exclude_ingredients: list[str] | None = None,
+    exclude_ingredients: list[str] | str | None = None,
     diets: list[str] | str | None = None,
     limit: int = DEFAULT_LIMIT,
 ) -> list[FoundRecipe]:
@@ -76,6 +76,8 @@ def search_recipes(
     category = category.strip()
     diet_stems = stems_for(diets or [])
     words = query.split()
+    if isinstance(exclude_ingredients, str):
+        exclude_ingredients = [exclude_ingredients]
     conditions = [Recipe.kcal > 0]
 
     for word in words:

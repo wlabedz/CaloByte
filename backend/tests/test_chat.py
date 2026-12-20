@@ -312,7 +312,7 @@ MEAT_LINES = [
     "wątróbka", "300 g wątróbki", "wątroba", "pasztet", "100 g pasztetu", "2 pasztetów", "smalec",
     "2 łyżki smalcu", "słonina", "100 g słoniny", "kaszanka", "kaszanki", "kaszanek", "salceson",
     "100 g salcesonu", "mortadela", "100 g mortadeli", "rosół", "500 ml rosołu", "kostka rosołowa",
-    "1 łyżeczka żelatyny", "żelatyna", "dziczyzna", "flaki", "500 g flaków", "wędlina", "200 g wędlin",
+    "1 łyżeczka żelatyny", "żelatyna", "galaretka", "1 opakowanie galaretki", "2 galaretki", "dziczyzna", "flaki", "500 g flaków", "wędlina", "200 g wędlin",
     "drób", "500 g drobiu", "mięso drobiowe", "mięso", "boczek wędzony",
     "podroby", "200 g podrobów", "podrób", "podróbki",
 ]
@@ -328,7 +328,8 @@ FISH_LINES = [
     "halibut", "300 g halibuta", "morszczuk", "2 filety morszczuka", "dorada", "2 dorady", "3 dorad",
     "1 dorada", "sola", "2 sola", "flądra", "2 flądry", "400 g flądr", "kawior", "50 g kawioru",
     "ikra", "200 g ikry", "szprotki", "sushi", "surimi", "łosoś wędzony", "sos rybny",
-    "anchovy", "6 anchovies", "filet anchovy",
+    "anchovy", "6 anchovies", "filet anchovy", "sos Worcestershire", "1 łyżka sosu worcestershire",
+    "2 łyżki sosu Worcester",
 ]
 
 SHELLFISH_LINES = [
@@ -393,6 +394,8 @@ GLUTEN_LINES = [
     "strudel", "300 g strudla", "piwo", "250 ml piwa", "słód", "200 g słodu", "200 g słodów", "ekstrakt słodowy",
     "2 łyżki sosu sojowego", "sos sojowy", "łyżka sosem sojowym", "marynata w sosie sojowym",
     "2 łyżki sosów sojowych", "tamari", "pita", "2 pity", "chleb pita", "kasza manna", "200 g kaszy manny",
+    "herbatniki", "200 g pokruszonych herbatników maślanych", "1 herbatnik", "biszkopt", "300 g biszkoptu",
+    "biszkopty", "6 biszkoptów", "gotowy spód do tarty", "1 spód do pizzy", "spod tarty",
 ]
 
 EXTRA_LINES = {
@@ -474,7 +477,7 @@ def test_word_start_stems_match_after_punctuation_and_odd_whitespace(db_session,
 
 def test_word_start_stems_do_not_match_inside_everyday_words(db_session):
     lines = ["1 puszka pomidorów", "(puszka)", "400 g fasoli", "fasola (czerwona)", "solone kapary",
-             "1 szczypta soli", "1 pęczek pietruszki"]
+             "1 szczypta soli", "1 pęczek pietruszki", "konfitura z niespodzianką"]
     for diet in ("bez glutenu", "bez ryb", "wegetariańska", "bez skorupiaków i mięczaków"):
         assert shown_lines(db_session, diet, lines) == set(lines)
         db_session.query(Recipe).delete()
@@ -520,6 +523,29 @@ def test_search_without_exclusions_keeps_the_plain_query(db_session, count_queri
     assert len(statements) == 1
     assert "regexp_replace" not in statements[0].lower()
     assert "with" not in statements[0].lower().split("select")[0]
+
+
+def test_reviewed_allergen_dishes_are_hidden_by_their_diets(db_session):
+    for name, line in [("Sernik na zimno", "200 g pokruszonych herbatników maślanych"),
+                       ("Tiramisu", "200 g biszkoptów"), ("Tarta owocowa", "1 gotowy spód do tarty"),
+                       ("Gulasz", "1 łyżka sosu Worcestershire"), ("Deser", "1 opakowanie galaretki")]:
+        make_recipe(db_session, name, ingredients=("ryż", line))
+    make_recipe(db_session, "Ryż", ingredients=("ryż",))
+
+    assert search(db_session, diets=["bez glutenu"]) == ["Deser", "Gulasz", "Ryż"]
+    assert search(db_session, diets=["bez ryb"]) == [
+        "Deser", "Ryż", "Sernik na zimno", "Tarta owocowa", "Tiramisu"]
+    assert search(db_session, diets=["wegetariańska"]) == [
+        "Ryż", "Sernik na zimno", "Tarta owocowa", "Tiramisu"]
+    assert search(db_session, diets=["wegańska"]) == ["Ryż", "Tarta owocowa", "Tiramisu"]
+
+
+def test_a_single_excluded_word_given_as_a_string_is_not_split_into_letters(db_session):
+    make_recipe(db_session, "Owsianka", ingredients=("240 ml mleka",))
+    make_recipe(db_session, "Sałatka", ingredients=("2 kiwi",))
+
+    assert search(db_session, exclude_ingredients="kiwi") == ["Owsianka"]
+    assert search(db_session, exclude_ingredients="Mlek") == ["Sałatka"]
 
 
 def test_a_single_diet_name_given_as_a_string_is_a_one_element_list(db_session):
@@ -620,6 +646,12 @@ def test_system_prompt_names_the_diets_and_sends_everything_else_to_exclusions()
     assert "po polsku" in chat.SYSTEM_PROMPT
     assert "title" not in chat.SYSTEM_PROMPT
     assert "sprawdzić skład" in chat.SYSTEM_PROMPT
+
+
+def test_system_prompt_maps_dairy_free_wording_to_the_lactose_free_diet():
+    line = next(line for line in chat.SYSTEM_PROMPT.splitlines() if "bez nabiału" in line)
+    for wording in ("bez nabiału", "bezmleczna", "bez mleka", "bez laktozy"):
+        assert wording in line
 
 
 def test_search_tool_lists_all_categories_in_polish():
