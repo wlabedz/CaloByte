@@ -4,6 +4,7 @@ from pathlib import Path
 
 from calobyte.catalog.constants import CATEGORIES, MEAL_TYPES, UNITS
 from seed import translate
+from seed.prepare import MAX_PORTION_KCAL
 
 SEED = Path(__file__).parent.parent / "seed"
 BREAD_IDS = {"172688", "174924", "172684", "168013"}
@@ -29,8 +30,8 @@ def _weights(row):
 
 def test_source_recipes_are_complete():
     rows = read(SEED / "recipes_en.csv")
-    assert len(rows) == 960
-    assert len({r["source_url"] for r in rows}) == 960
+    assert len(rows) == 959
+    assert len({r["source_url"] for r in rows}) == 959
     assert all(r["image_url"].startswith("https://") for r in rows)
 
 
@@ -99,12 +100,13 @@ def _recipes():
 
 def test_recipes_are_complete_and_unique():
     rows = _recipes()
-    assert len(rows) == 960
-    assert len({r["source_url"] for r in rows}) == 960
-    assert len({r["external_id"] for r in rows}) == 960
+    assert len(rows) == 959
+    assert len({r["source_url"] for r in rows}) == 959
+    assert len({r["external_id"] for r in rows}) == 959
     assert set(translate.RECIPE_COLUMNS) <= set(rows[0])
     assert all(r["image_url"].startswith("https://") for r in rows)
     assert all(r["category"] in CATEGORIES for r in rows)
+    assert all(float(r["kcal"]) <= MAX_PORTION_KCAL for r in rows)
 
 
 def test_recipe_text_is_polish():

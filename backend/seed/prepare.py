@@ -23,6 +23,7 @@ from seed.parsing import (
     split_ingredients,
 )
 
+MAX_PORTION_KCAL = 2500
 SOURCE_COLUMNS = [
     "external_id", "name", "category", "category_path", "servings", "prep_min",
     "cook_min", "total_min", "ingredients_json", "directions", "rating",
@@ -72,7 +73,7 @@ def prepare_recipes(kaggle_path: Path, out_path: Path) -> int:
                 macros["protein"], macros["carbs"], macros["fat"]
             ).quantize(Decimal(1), rounding=ROUND_HALF_UP)
             url = col("url")
-            if url in seen_urls or kcal == 0:
+            if url in seen_urls or kcal == 0 or kcal > MAX_PORTION_KCAL:
                 continue
             seen_urls.add(url)
             writer.writerow({

@@ -3,7 +3,14 @@ import json
 
 import pytest
 
-from seed.prepare import PRODUCT_COLUMNS, SOURCE_COLUMNS, main, prepare_products, prepare_recipes
+from seed.prepare import (
+    MAX_PORTION_KCAL,
+    PRODUCT_COLUMNS,
+    SOURCE_COLUMNS,
+    main,
+    prepare_products,
+    prepare_recipes,
+)
 
 KAGGLE_HEADER = [
     "", "recipe_name", "prep_time", "cook_time", "total_time", "servings",
@@ -78,6 +85,20 @@ def test_zero_kcal_row_is_dropped(tmp_path):
     _write(src, KAGGLE_HEADER, [
         _recipe_row("1", "http://x/1", ""),
         _recipe_row("2", "http://x/2", MACROS),
+    ])
+    out = tmp_path / "recipes_en.csv"
+    assert prepare_recipes(src, out) == 1
+    assert [r["external_id"] for r in _read(out)] == ["2"]
+
+
+def test_implausible_portion_kcal_row_is_dropped(tmp_path):
+    just_under = "Total Fat 277g, Total Carbohydrate 0g, Protein 0g, Dietary Fiber 0g"
+    over = "Total Fat 278g, Total Carbohydrate 0g, Protein 0g, Dietary Fiber 0g"
+    assert 277 * 9 <= MAX_PORTION_KCAL < 278 * 9
+    src = tmp_path / "kaggle.csv"
+    _write(src, KAGGLE_HEADER, [
+        _recipe_row("1", "http://x/1", over),
+        _recipe_row("2", "http://x/2", just_under),
     ])
     out = tmp_path / "recipes_en.csv"
     assert prepare_recipes(src, out) == 1
