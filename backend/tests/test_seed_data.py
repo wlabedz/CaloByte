@@ -2,6 +2,8 @@ import csv
 import json
 from pathlib import Path
 
+import pytest
+
 from calobyte.catalog.constants import CATEGORIES, MEAL_TYPES, UNITS
 from seed import translate
 from seed.prepare import MAX_PORTION_KCAL
@@ -17,7 +19,6 @@ RECIPE_BOUNDS = {
     "portion": (20, 1500), "ml": (0.85, 1.5), "piece": (1, 1500), "slice": (5, 300),
     "tbsp": (3, 30), "tsp": (1, 10), "cup": (50, 400),
 }
-MAX_KCAL_PER_GRAM = 6
 POLISH_LETTERS = set("ąćęłńóśźż")
 BOUNDS = {
     "piece": (1, 400), "slice": (15, 80), "tbsp": (3, 30), "tsp": (1, 10),
@@ -100,6 +101,23 @@ def test_enough_products_have_units():
     assert sum(1 for r in read(SEED / "products.csv") if _weights(r)) >= 65
 
 
+def _max_kcal_per_gram(kcal, fat):
+    fat_share = min(1.0, 9 * float(fat) / float(kcal))
+    return 4 + 5 * fat_share
+
+
+@pytest.mark.parametrize("kcal, fat, portion, plausible", [
+    ("1191", "0", 150, False),
+    ("1191", "10", 150, False),
+    ("600", "0", 150, True),
+    ("1191", "123", 150, True),
+    ("175", "19", 22, True),
+    ("175", "19", 15, False),
+])
+def test_fat_aware_density_limit(kcal, fat, portion, plausible):
+    assert (float(kcal) / portion <= _max_kcal_per_gram(kcal, fat)) is plausible
+
+
 def _recipes():
     return read(SEED / "recipes.csv")
 
@@ -144,7 +162,8 @@ def test_recipe_json_columns_are_valid():
         for unit, weight in weights.items():
             low, high = RECIPE_BOUNDS[unit]
             assert low <= weight <= high, (row["external_id"], unit, weight)
-        assert float(row["kcal"]) / weights["portion"] <= MAX_KCAL_PER_GRAM, row["external_id"]
+        density = float(row["kcal"]) / weights["portion"]
+        assert density <= _max_kcal_per_gram(row["kcal"], row["fat"]), row["external_id"]
 
 
 def test_translation_cache_has_no_problems():
