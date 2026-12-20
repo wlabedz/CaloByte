@@ -12,6 +12,12 @@ LIQUID_IDS = {
     "171267", "171265", "171269", "170874", "170886", "171284", "170894",
     "169098", "174852", "174832", "173647", "173227", "171890",
 }
+UNTRANSLATED_NAME_IDS = {"713", "959"}
+RECIPE_BOUNDS = {
+    "portion": (20, 1500), "ml": (0.85, 1.5), "piece": (1, 1500), "slice": (5, 300),
+    "tbsp": (3, 30), "tsp": (1, 10), "cup": (50, 400),
+}
+MAX_KCAL_PER_GRAM = 6
 POLISH_LETTERS = set("ąćęłńóśźż")
 BOUNDS = {
     "piece": (1, 400), "slice": (15, 80), "tbsp": (3, 30), "tsp": (1, 10),
@@ -119,10 +125,10 @@ def test_recipe_text_is_polish():
             sources[row["external_id"]]["ingredients_json"]
         ), row["external_id"]
         assert row["directions"] != sources[row["external_id"]]["directions"], row["external_id"]
-    renamed = sum(1 for r in rows if r["name"] != r["name_en"])
-    assert renamed >= 0.9 * len(rows)
-    with_polish = sum(1 for r in rows if POLISH_LETTERS & set(r["directions"].lower()))
-    assert with_polish >= 0.95 * len(rows)
+    for row in rows:
+        if row["external_id"] not in UNTRANSLATED_NAME_IDS:
+            assert row["name"] != row["name_en"], row["external_id"]
+        assert POLISH_LETTERS & set(row["directions"].lower()), row["external_id"]
 
 
 def test_recipe_json_columns_are_valid():
@@ -135,8 +141,20 @@ def test_recipe_json_columns_are_valid():
         weights = json.loads(row["unit_weights_json"])
         assert set(weights) <= set(UNITS), row["external_id"]
         assert "portion" in weights, row["external_id"]
-        assert all(w > 0 for w in weights.values()), row["external_id"]
+        for unit, weight in weights.items():
+            low, high = RECIPE_BOUNDS[unit]
+            assert low <= weight <= high, (row["external_id"], unit, weight)
+        assert float(row["kcal"]) / weights["portion"] <= MAX_KCAL_PER_GRAM, row["external_id"]
 
 
 def test_translation_cache_has_no_problems():
     assert translate.check(SEED / "recipes_en.csv", SEED / "recipe_translations.jsonl") == []
+
+
+def test_recipes_csv_is_reproducible_from_sources(tmp_path):
+    out = tmp_path / "recipes.csv"
+    problems = translate.build(
+        SEED / "recipes_en.csv", SEED / "recipe_translations.jsonl", out
+    )
+    assert problems == []
+    assert out.read_bytes() == (SEED / "recipes.csv").read_bytes()

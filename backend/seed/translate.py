@@ -33,7 +33,9 @@ WAIT_AFTER_ERROR_S = 60.0
 MAX_FAILURES_IN_ROW = 3
 MIN_PORTION_G = 20
 MAX_PORTION_G = 1500
-MAX_PORTION_KCAL = 1500
+MIN_ML_DENSITY = 0.85
+MAX_ML_DENSITY = 1.5
+WARN_PORTION_KCAL = 1500
 WEIGHT_UNITS = tuple(u for u in UNITS if u != "g")
 
 INGREDIENT_UNIT_CODES = ("portion", "piece", "tbsp", "tsp", "cup", "slice")
@@ -201,6 +203,10 @@ def find_problems(source: dict[str, str], t: RecipeTranslation) -> list[str]:
             problems.append(f"unknown unit_weights key {unit!r}")
         if weight <= 0:
             problems.append(f"unit weight for {unit} not above 0: {weight}")
+        elif unit == "ml" and not MIN_ML_DENSITY <= weight <= MAX_ML_DENSITY:
+            problems.append(
+                f"ml weight {weight} g outside {MIN_ML_DENSITY}-{MAX_ML_DENSITY} g per ml"
+            )
     portion = t.unit_weights.get("portion")
     if portion is None:
         problems.append("missing portion weight")
@@ -217,8 +223,8 @@ def find_problems(source: dict[str, str], t: RecipeTranslation) -> list[str]:
 
 def find_warnings(source: dict[str, str]) -> list[str]:
     kcal = _number(source, "kcal")
-    if kcal > MAX_PORTION_KCAL:
-        return [f"portion has {kcal:g} kcal, over {MAX_PORTION_KCAL}"]
+    if kcal > WARN_PORTION_KCAL:
+        return [f"portion has {kcal:g} kcal, over {WARN_PORTION_KCAL}"]
     return []
 
 

@@ -54,6 +54,9 @@ def test_good_translation_has_no_problems():
     {"unit_weights": {"portion": 400, "g": 1}},
     {"unit_weights": {"portion": 400, "ml": 0}},
     {"unit_weights": {"portion": 400, "ml": -1}},
+    {"unit_weights": {"portion": 400, "ml": 250}},
+    {"unit_weights": {"portion": 400, "ml": 0.84}},
+    {"unit_weights": {"portion": 400, "ml": 1.51}},
     {"meal_types": ["snack"]},
     {"external_id": "8"},
     {"steps": []},
@@ -85,6 +88,11 @@ def test_boundary_portion_weights_are_accepted():
     assert find_problems(SOURCE, translation(unit_weights={"portion": 1500})) == []
     source = {**SOURCE, "protein": "1", "fat": "1", "carbs": "1"}
     assert find_problems(source, translation(unit_weights={"portion": 20})) == []
+
+
+def test_boundary_ml_density_is_accepted():
+    assert find_problems(SOURCE, translation(unit_weights={"portion": 400, "ml": 0.85})) == []
+    assert find_problems(SOURCE, translation(unit_weights={"portion": 400, "ml": 1.5})) == []
 
 
 def test_free_polish_ingredient_units_are_fine():
