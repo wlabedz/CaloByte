@@ -1,7 +1,7 @@
 ---
 title: Encja users
 sources: [raw/miro/2026-11-07-board.md, backend/calobyte/users/models.py, backend/calobyte/users/schemas.py, backend/migrations/versions/, raw/github/prs/PR-0017.md, backend/calobyte/users/router.py, backend/calobyte/users/auth.py, backend/calobyte/users/service.py, backend/calobyte/users/passwords.py, backend/calobyte/users/sessions.py, frontend/src/app/core/data/http-user-repository.ts, frontend/src/app/core/active-user.service.ts, frontend/src/app/features/profile/, backend/calobyte/nutrition.py]
-code_sha: 8af1511
+code_sha: 6acca49
 updated: 2026-12-13
 ---
 
