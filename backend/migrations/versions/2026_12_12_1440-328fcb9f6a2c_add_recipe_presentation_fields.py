@@ -1,7 +1,7 @@
 """add recipe presentation fields
 
 Revision ID: 328fcb9f6a2c
-Revises: f73a65ade9cb
+Revises: 13f64d1897aa
 Create Date: 2026-12-12 14:40:47.392300
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 revision: str = '328fcb9f6a2c'
-down_revision: Union[str, Sequence[str], None] = 'f73a65ade9cb'
+down_revision: Union[str, Sequence[str], None] = '13f64d1897aa'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
