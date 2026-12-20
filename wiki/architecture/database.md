@@ -1,7 +1,7 @@
 ---
 title: Baza danych
 sources: [raw/miro/2026-11-07-board.md, backend/calobyte/core/db.py, backend/calobyte/models.py, backend/calobyte/users/models.py, backend/calobyte/catalog/models.py, backend/calobyte/meals/models.py, backend/calobyte/activities/models.py, backend/seed/, backend/migrations/env.py, backend/migrations/versions/, raw/github/prs/PR-0010.md, raw/github/prs/PR-0011.md, raw/github/prs/PR-0012.md]
-code_sha: 6acca49
+code_sha: 8768a2a
 updated: 2026-12-20
 ---
 

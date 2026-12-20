@@ -144,6 +144,11 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: bez zmian
 - Uwagi: autor PR (2026-12-20, przez koordynatora): tłumaczenia zrobili jednorazowo agenci Claude w formacie JSONL, bo lokalnie nie było klucza Gemini; 96 przepisów z niepełną listą składników zostaje świadomie; czat nie był jeszcze sprawdzony na żywo z Gemini (po wdrożeniu). Odpowiedzi z zaakceptowanego projektu (autor PR (projekt z 2026-12-12), 2026-12-20): `macros_estimated` na etap 2 (TheMealDB), `unit_weights` dla PR 3, nowe pola na froncie w PR 2 (`feat/recipes-look`), kategorie i „Inne” zgodnie z projektem; poprawiona nieaktualna rozbieżność o dodawaniu przepisów do posiłków w recipes.md i frontend.md. Bez synchronizacji z Miro. `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-20] ingest code (PR) | feat/polish-recipes-data (poprawka CI)
+- Zmienione: architecture/backend.md, architecture/database.md, entities/products.md, entities/recipes.md (tylko `code_sha` → 8768a2a: `seed/prepare.py` i `seed/translate.py` zapisują CSV z końcami linii `\n`, bez zmian w działaniu opisanym na stronach)
+- Pytania: bez zmian
+- Uwagi: `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07

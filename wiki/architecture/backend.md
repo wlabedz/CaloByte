@@ -1,7 +1,7 @@
 ---
 title: Backend (FastAPI)
 sources: [raw/miro/2026-11-07-board.md, backend/app.py, backend/AGENTS.md, backend/CLAUDE.md, backend/calobyte/, backend/seed/, backend/migrations/env.py, backend/tests/, backend/pytest.ini, backend/ruff.toml, backend/mypy.ini, backend/.gitignore, backend/requirements.txt, backend/requirements-dev.txt, backend/vercel.json]
-code_sha: 8662bee
+code_sha: 8768a2a
 updated: 2026-12-20
 ---
 
