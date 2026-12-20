@@ -11,8 +11,9 @@ Spis wszystkich stron. Zasady i sposób zadawania pytań są w [CLAUDE.md](CLAUD
 ## Encje
 
 - [entities/users.md](entities/users.md) — użytkownik: plan z celami dziennymi kontra model antropometryczny w kodzie
-- [entities/meals.md](entities/meals.md) — posiłek z sumami makro (model we froncie, bez tabeli w bazie)
-- [entities/meal_items.md](entities/meal_items.md) — składnik posiłku z LLM (jeszcze bez tabeli)
+- [entities/meals.md](entities/meals.md) — posiłek z sumami makro (tabela i API, zapis z AddMeal)
+- [entities/meal_items.md](entities/meal_items.md) — składnik posiłku z LLM i z wyszukiwarki, z makro na podaną wagę
+- [entities/activities.md](entities/activities.md) — treningi i spalone kcal, które zwiększają dzienny cel; brak w Miro
 - [entities/recipes.md](entities/recipes.md) — przepisy: 1090 z Kaggle (tylko odczyt) i własne z CRUD-em; brak w Miro
 - [entities/products.md](entities/products.md) — produkty z makrami na 100 g: 108 z USDA i własne
 - [entities/recipe_items.md](entities/recipe_items.md) — składnik przepisu: produkt, waga i pozycja

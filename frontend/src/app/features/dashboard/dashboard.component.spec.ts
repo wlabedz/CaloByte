@@ -2,7 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
+import { buildActivity } from '../../../testing/activity-fixtures';
 import { TEST_TARGETS, buildMeal, daysAgo } from '../../../testing/meal-fixtures';
+import { ActivityRepository } from '../../core/data/activity-repository';
 import { MealRepository } from '../../core/data/meal-repository';
 import { ToastService } from '../../core/toast.service';
 import { DashboardComponent } from './dashboard.component';
@@ -10,6 +12,8 @@ import { DashboardComponent } from './dashboard.component';
 describe('DashboardComponent', () => {
   const deleteMeal = vi.fn(() => of(undefined));
   const getMeals = vi.fn();
+  const getActivities = vi.fn();
+  const deleteActivity = vi.fn(() => of(undefined));
   let fixture: ComponentFixture<DashboardComponent>;
   let element: HTMLElement;
 
@@ -19,6 +23,11 @@ describe('DashboardComponent', () => {
     element.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
   const clickDelete = async (mealName: string) => {
     element.querySelector<HTMLButtonElement>(`[aria-label="Usuń posiłek ${mealName}"]`)?.click();
+    await fixture.whenStable();
+  };
+  const render = async () => {
+    fixture = TestBed.createComponent(DashboardComponent);
+    element = fixture.nativeElement;
     await fixture.whenStable();
   };
   const toasts = () => TestBed.inject(ToastService);
@@ -48,6 +57,9 @@ describe('DashboardComponent', () => {
     ];
     getMeals.mockReset();
     getMeals.mockReturnValue(of(meals));
+    getActivities.mockReset();
+    getActivities.mockReturnValue(of([]));
+    deleteActivity.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
@@ -57,12 +69,14 @@ describe('DashboardComponent', () => {
           provide: MealRepository,
           useValue: { getTargets: () => of(TEST_TARGETS), getMeals, deleteMeal },
         },
+        {
+          provide: ActivityRepository,
+          useValue: { getActivities, deleteActivity, getRates: () => of([]) },
+        },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(DashboardComponent);
-    element = fixture.nativeElement;
-    await fixture.whenStable();
+    await render();
   });
 
   afterEach(() => {
@@ -129,5 +143,43 @@ describe('DashboardComponent', () => {
 
     expect(mealNames()).toEqual(['Owsianka', 'Kurczak z ryżem']);
     expect(textOf('[role="alert"]')).toContain('Nie udało się usunąć posiłku „Owsianka”');
+  });
+
+  it('adds burned calories to what is left for today', async () => {
+    getActivities.mockReturnValue(of([buildActivity({ id: 'a1', kcal: 300 })]));
+    await render();
+
+    expect(textOf('.kcal-balance')).toContain('Zostało 750 kcal');
+    expect(textOf('.kcal-balance')).toContain('+ 300 z aktywności');
+    expect(textOf('.activity-name')).toBe('Bieganie');
+    expect(element.querySelector('app-day-waterfall rect.activity')).not.toBeNull();
+  });
+
+  it('takes the burned calories back when the activity is deleted', async () => {
+    getActivities.mockReturnValue(of([buildActivity({ id: 'a1', kcal: 300 })]));
+    await render();
+    element.querySelector<HTMLButtonElement>('[aria-label="Usuń aktywność Bieganie"]')?.click();
+    await fixture.whenStable();
+    expect(textOf('.kcal-balance')).toBe('Zostało 450 kcal');
+    expect(deleteActivity).not.toHaveBeenCalled();
+
+    toasts().dismiss(firstToastId());
+    await fixture.whenStable();
+    expect(deleteActivity).toHaveBeenCalledWith('a1');
+  });
+
+  it('still shows meals when activities cannot be loaded', async () => {
+    getActivities.mockReturnValue(throwError(() => new Error('404')));
+    await render();
+
+    expect(mealNames()).toEqual(['Owsianka', 'Kurczak z ryżem']);
+    expect(textOf('[role="alert"]')).toContain('Nie udało się wczytać aktywności');
+  });
+
+  it('opens the activity form', async () => {
+    element.querySelector<HTMLButtonElement>('.add-activity')?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('app-activity-form')).not.toBeNull();
   });
 });

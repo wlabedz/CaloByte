@@ -1,0 +1,76 @@
+:host {
+  display: block;
+  min-width: 0;
+  /* Szerokość bierze się z karty, a nie z SVG; ResizeObserver dopasowuje do niej wykres. */
+  overflow-x: clip;
+}
+
+svg {
+  display: block;
+}
+
+.zero {
+  stroke: var(--border-control);
+}
+
+.connector {
+  stroke: var(--border-control);
+  stroke-dasharray: 2 3;
+}
+
+.bar {
+  fill: var(--border-control);
+  transform-box: fill-box;
+  animation: drop-in 320ms ease-out backwards;
+}
+
+.activity {
+  fill: var(--chart-activity);
+}
+
+.breakfast {
+  fill: var(--chart-breakfast);
+}
+
+.lunch {
+  fill: var(--chart-lunch);
+}
+
+.dinner {
+  fill: var(--chart-dinner);
+}
+
+.over {
+  fill: var(--danger);
+}
+
+.value {
+  fill: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  fill: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+/* Słupki opadają po kolei. Bez opacity, żeby były widoczne także przy wstrzymanej animacji. */
+@keyframes drop-in {
+  from {
+    transform: translateY(-14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .label {
+    font-size: 0.625rem;
+  }
+}

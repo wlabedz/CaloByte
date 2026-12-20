@@ -20,8 +20,9 @@ ALLOWED_IMPORTS = {
     "users": {"core", "nutrition"},
     "catalog": {"core", "nutrition", "users"},
     "meals": {"core", "nutrition", "users"},
+    "activities": {"core", "nutrition", "users"},
     "chat": {"core", "nutrition", "users", "catalog"},
-    "models": {"users", "catalog", "meals"},
+    "models": {"users", "catalog", "meals", "activities"},
 }
 FASTAPI_MODULES = {"core/db.py", "users/auth.py"}
 GEMINI_MODULE = "core/gemini.py"

@@ -1,8 +1,8 @@
 ---
 title: "0002: Backend podzielony według funkcji i zasady pilnowane w CI"
 sources: [raw/miro/2026-11-07-board.md, backend/AGENTS.md, backend/CLAUDE.md, backend/tests/test_architecture.py]
-code_sha: 0228c3f
-updated: 2026-12-12
+code_sha: 8af1511
+updated: 2026-12-13
 ---
 
 # 0002: Backend podzielony według funkcji i zasady pilnowane w CI
@@ -10,7 +10,7 @@ updated: 2026-12-12
 **Status:** proponowana (2026-12-12, branch `refactor/backend-feature-packages`). Będzie przyjęta, gdy zespół zatwierdzi PR. Układ różni się od planu z Miro, zob. [Q-005](../questions.md#q-005).
 
 **Decyzja:**
-- Kod backendu jest podzielony według funkcji (`backend/calobyte/{users, catalog, meals, chat}/`), z częścią wspólną w `core/` i `nutrition.py`.
+- Kod backendu jest podzielony według funkcji (`backend/calobyte/{users, catalog, meals, activities, chat}/`), z częścią wspólną w `core/` i `nutrition.py`.
 - Routery obsługują HTTP, a logika jest w `service.py`.
 - Zasady są w `backend/AGENTS.md`. Claude Code wczytuje je przez `backend/CLAUDE.md`, a inne narzędzia AI mogą czytać `AGENTS.md` bezpośrednio.
 - Zasady, które da się sprawdzić automatycznie, są testami w `backend/tests/test_architecture.py`.
@@ -27,7 +27,7 @@ updated: 2026-12-12
 - **`pyproject.toml` na konfigurację narzędzi:** mógłby zmienić sposób, w jaki Vercel instaluje zależności, dlatego są osobne `ruff.toml`, `mypy.ini` i `pytest.ini`.
 
 **Konsekwencje:**
-- Nowy pakiet wymaga wpisu w `ALLOWED_IMPORTS`, a pakiet z tabelami także importu w `calobyte/models.py`.
+- Nowy pakiet wymaga wpisu w `ALLOWED_IMPORTS`, a pakiet z tabelami także importu w `calobyte/models.py`. Pierwszy taki przypadek to `activities` (2026-12-13), z tymi samymi dozwolonymi zależnościami co `meals`.
 - Zmiana zasady wymaga zmiany `AGENTS.md`, tej strony i testu w jednym PR.
 - Sprawdzanie właściciela danych, stałą liczbę zapytań w nowych endpointach i język trzeba nadal pilnować w review.
 

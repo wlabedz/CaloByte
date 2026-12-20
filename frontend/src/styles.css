@@ -36,6 +36,9 @@
   --chart-lunch: light-dark(#2e8b4f, #4cbb6f);
   --chart-dinner: light-dark(#174d2b, #9be0b0);
 
+  /* Spalone kalorie w bilansie dnia; odróżnialne od zieleni posiłków także przy daltonizmie. */
+  --chart-activity: light-dark(#db2777, #ec4899);
+
   /* Elementy „odwrócone” względem strony, np. powiadomienia */
   --inverse-bg: light-dark(#18221b, #e5ece6);
   --inverse-text: light-dark(#f4f6f1, #0f1411);

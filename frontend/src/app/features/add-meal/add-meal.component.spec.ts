@@ -8,6 +8,7 @@ import { buildRecipeDetail, buildRecipeSummary } from '../../../testing/recipe-f
 import { ProductRepository } from '../../core/data/product-repository';
 import { RecipeRepository } from '../../core/data/recipe-repository';
 import { MealEstimate } from '../../core/models';
+import { toDayKey } from '../../core/nutrition';
 import { ToastService } from '../../core/toast.service';
 import { AddMealComponent, mealTypeAt, recipePortion } from './add-meal.component';
 
@@ -323,5 +324,69 @@ describe('AddMealComponent opened from a recipe', () => {
 
     expect(recipeGet).toHaveBeenCalledWith('r-user');
     expect(fixture.nativeElement.querySelectorAll('.item-row')).toHaveLength(2);
+  });
+});
+
+describe('AddMealComponent opened from the plan', () => {
+  async function openWith(date: string) {
+    const createMeal = vi.fn();
+    const parseMeal = vi.fn(() => of(ESTIMATE));
+    await TestBed.configureTestingModule({
+      imports: [AddMealComponent],
+      providers: [
+        provideRouter([]),
+        { provide: MealRepository, useValue: { createMeal, parseMeal } },
+        { provide: ProductRepository, useValue: { search: () => of([]) } },
+        recipeRepositoryMock(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ date }) } },
+        },
+      ],
+    }).compileComponents();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(AddMealComponent);
+    await fixture.whenStable();
+    return { element: fixture.nativeElement as HTMLElement, fixture, createMeal, navigate };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('presets the day from ?date= and saves the plan back to the history', async () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const key = toDayKey(tomorrow);
+    const { element, fixture, createMeal, navigate } = await openWith(key);
+
+    expect(element.querySelector('h1')?.textContent).toContain('Zaplanuj posiłek');
+    const eatenAt = element.querySelector<HTMLInputElement>('#eaten-at');
+    expect(eatenAt?.value.startsWith(`${key}T`)).toBe(true);
+
+    createMeal.mockReturnValue(
+      of({ id: 'm1', name: 'Obiad', eaten_at: new Date(eatenAt?.value ?? '').toISOString() }),
+    );
+    const description = element.querySelector<HTMLTextAreaElement>('#description');
+    if (description) {
+      description.value = 'ryż z kurczakiem';
+      description.dispatchEvent(new Event('input'));
+    }
+    Array.from(element.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Rozpisz z AI'))
+      ?.click();
+    await fixture.whenStable();
+    Array.from(element.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Zapisz posiłek'))
+      ?.click();
+    await fixture.whenStable();
+
+    expect(createMeal).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/history']);
+    expect(TestBed.inject(ToastService).toasts()[0]?.message).toContain('Zaplanowano');
+  });
+
+  it('ignores an invalid ?date=', async () => {
+    const { element } = await openWith('2026-02-31');
+
+    expect(element.querySelector('h1')?.textContent).toContain('Dodaj posiłek');
   });
 });

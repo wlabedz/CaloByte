@@ -18,17 +18,26 @@
         label="Kalorie"
         unit="kcal"
         [value]="totals().kcal"
-        [target]="targets.kcal"
+        [target]="budget()"
       />
       <p class="kcal-balance">
-        @if (totals().kcal <= targets.kcal) {
+        @if (totals().kcal <= budget()) {
           Zostało
-          <strong>{{ targets.kcal - totals().kcal | number: '1.0-0' }} kcal</strong>
+          <strong>{{ budget() - totals().kcal | number: '1.0-0' }} kcal</strong>
         } @else {
           Cel przekroczony o
-          <strong>{{ totals().kcal - targets.kcal | number: '1.0-0' }} kcal</strong>
+          <strong>{{ totals().kcal - budget() | number: '1.0-0' }} kcal</strong>
+        }
+        @if (burned() > 0) {
+          <span class="kcal-burned">
+            (cel {{ targets.kcal | number: '1.0-0' }} + {{ burned() | number: '1.0-0' }} z
+            aktywności)
+          </span>
         }
       </p>
+      @if (todayMeals().length > 0 || todayActivities().length > 0) {
+        <app-day-waterfall [steps]="balanceSteps()" />
+      }
     </div>
 
     <app-macro-progress
@@ -100,6 +109,56 @@
         Nie dodano jeszcze dziś żadnego posiłku.
         <a routerLink="/meals/new">Dodaj pierwszy</a>
       </p>
+    }
+  </section>
+
+  <section class="activities" aria-labelledby="activities-heading">
+    <div class="activities-header">
+      <h2 id="activities-heading" class="section-title">Dzisiejsza aktywność</h2>
+      @if (!addingActivity()) {
+        <button type="button" class="button add-activity" (click)="addingActivity.set(true)">
+          + Dodaj aktywność
+        </button>
+      }
+    </div>
+
+    @if (activitiesFailed()) {
+      <p class="alert" role="alert">
+        Nie udało się wczytać aktywności, więc bilans ich nie uwzględnia. Spróbuj odświeżyć stronę.
+      </p>
+    }
+
+    @if (addingActivity()) {
+      <app-activity-form (created)="addActivity($event)" (closed)="addingActivity.set(false)" />
+    }
+
+    @if (todayActivities().length > 0) {
+      <ul class="meals">
+        @for (activity of todayActivities(); track activity.id) {
+          <li class="card meal">
+            <div class="meal-info">
+              <p class="meal-meta">
+                <time [attr.datetime]="activity.performed_at">{{
+                  activity.performed_at | date: 'HH:mm'
+                }}</time>
+                · {{ activity.duration_min }} min
+              </p>
+              <h3 class="activity-name">{{ activityTypeLabels[activity.activity_type] }}</h3>
+            </div>
+            <p class="meal-nutrition meal-kcal">+{{ activity.kcal | number: '1.0-0' }} kcal</p>
+            <button
+              type="button"
+              class="delete-button"
+              [attr.aria-label]="'Usuń aktywność ' + activityTypeLabels[activity.activity_type]"
+              (click)="deleteActivity(activity)"
+            >
+              Usuń
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (!addingActivity() && !activitiesFailed()) {
+      <p class="empty-state">Trening dodaje kalorie do dzisiejszego celu.</p>
     }
   </section>
 } @else if (!errorMessage()) {

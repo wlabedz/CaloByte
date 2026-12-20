@@ -128,6 +128,17 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: Q-005 bez zmiany statusu, kontekst uzupełniony o nowy układ katalogów
 - Uwagi: autor PR (2026-12-12): płaski katalog był nieczytelny, a zasady mają obowiązywać ludzi i AI pracujących nad backendem. Bez synchronizacji z Miro. `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-12] ingest code (PR) | feat-meal-planning
+- Zmienione: architecture/frontend.md (plan na 7 dni w Historii, `core/planning.ts`, AddMeal z `?date=`; rozbieżność z Miro zawężona do braku osobnego statusu planu), entities/meals.md (plan jako posiłek z przyszłą datą; `features/history/` w `sources`), entities/meal_items.md (tylko `code_sha`, zmiana w AddMeal nie dotyczy składników). Usunięta zdublowana linia `code_sha`; `code_sha` → 96294ad.
+- Pytania: bez zmian
+- Uwagi: zaplanowany posiłek to posiłek z przyszłą datą, bez zmian w bazie (wybór przy implementacji). `last_code_sha` i `last_pr` bez zmian.
+
+## [2026-12-13] ingest code (PR) | feat-physical-activity
+- Nowe: entities/activities.md (tabela, API, szacunek z MET, reguła „bez treningów”)
+- Zmienione: architecture/backend.md (pakiet `activities/`), architecture/database.md (migracja `13f64d1897aa`, `sources` + `activities/models.py`), architecture/frontend.md (aktywność i wykres kaskadowy na Pulpicie, limity w formularzu konta; scalone zdublowane wpisy „Trasy” i „Struktura”, z których jeden opisywał stare menu), entities/users.md (poziom aktywności bez treningów, węższe limity wagi i wzrostu na froncie; `sources` na cały `features/profile/`), entities/meals.md, decisions/0002 (pierwszy nowy pakiet w `ALLOWED_IMPORTS`), index.md (nowa strona, nieaktualne opisy meals i meal_items); entities/meal_items.md, products.md, recipes.md, recipe_items.md (tylko `code_sha`). `code_sha` → 8af1511.
+- Pytania: Q-001 bez zmiany statusu, kontekst uzupełniony o treningi doliczane do celu
+- Uwagi: autor PR (2026-12-13): aktywność z wykresem kaskadowym jako dodatek ponad plan. Bez synchronizacji z Miro, więc karteczka Q-001 nie została zaktualizowana. `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07

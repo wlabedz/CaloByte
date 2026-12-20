@@ -36,6 +36,7 @@ import {
   RecipeSummary,
 } from '../../core/models';
 import { MacroTotals } from '../../core/nutrition';
+import { parseDayKey } from '../../core/planning';
 import { ToastService } from '../../core/toast.service';
 
 const MACROS = ['kcal', 'protein', 'fat', 'carbs', 'fiber'] as const;
@@ -154,6 +155,8 @@ export class AddMealComponent {
   protected readonly items = new FormArray<ItemGroup>([]);
 
   private readonly now = new Date();
+  /** Widok otwarty z planu w Historii (data w przyszłości). */
+  protected readonly planning = signal(false);
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(200)]],
     meal_type: [mealTypeAt(this.now), Validators.required],
@@ -209,10 +212,18 @@ export class AddMealComponent {
       )
       .subscribe((page) => this.recipeResults.set(page.items));
 
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
     // „Dodaj do dziennika” na stronie przepisu otwiera ten widok z ?recipe=<id>.
-    const recipeId = inject(ActivatedRoute).snapshot.queryParamMap.get('recipe');
+    const recipeId = query.get('recipe');
     if (recipeId) {
       this.loadRecipe(recipeId);
+    }
+    // „Zaplanuj” w Historii otwiera ten widok z ?date=YYYY-MM-DD: ta data, obecna godzina.
+    const plannedDay = parseDayKey(query.get('date'));
+    if (plannedDay) {
+      plannedDay.setHours(this.now.getHours(), this.now.getMinutes());
+      this.form.controls.eaten_at.setValue(toLocalInput(plannedDay));
+      this.planning.set(plannedDay > this.now);
     }
   }
 
@@ -359,8 +370,14 @@ export class AddMealComponent {
     this.meals.createMeal(meal).subscribe({
       next: (saved) => {
         this.saving.set(false);
-        this.toasts.show({ message: `Dodano posiłek „${saved.name}”.` });
-        void this.router.navigate(['/dashboard']);
+        // Posiłek z przyszłą datą to plan: wracamy do Historii, gdzie jest widoczny.
+        const planned = Date.parse(saved.eaten_at) > Date.now();
+        this.toasts.show({
+          message: planned
+            ? `Zaplanowano posiłek „${saved.name}”.`
+            : `Dodano posiłek „${saved.name}”.`,
+        });
+        void this.router.navigate([planned ? '/history' : '/dashboard']);
       },
       error: () => {
         this.saving.set(false);

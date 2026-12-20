@@ -113,6 +113,40 @@ export interface MealEstimate {
   items: MealItemInput[];
 }
 
+export type ActivityType =
+  'walking' | 'running' | 'cycling' | 'swimming' | 'strength' | 'yoga' | 'football' | 'other';
+
+export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = {
+  walking: 'Spacer',
+  running: 'Bieganie',
+  cycling: 'Rower',
+  swimming: 'Pływanie',
+  strength: 'Trening siłowy',
+  yoga: 'Joga',
+  football: 'Piłka nożna',
+  other: 'Inna aktywność',
+};
+
+/** Trening; codzienny ruch opisuje `User.activity` i jest już wliczony w cel. */
+export interface Activity {
+  id: string;
+  user_id: string;
+  activity_type: ActivityType;
+  duration_min: number;
+  kcal: number;
+  /** Znacznik czasu ISO 8601. */
+  performed_at: string;
+}
+
+/** Treść `POST /activities`; `performed_at` ze strefą czasową. */
+export type ActivityInput = Omit<Activity, 'id' | 'user_id'>;
+
+/** Szacowane spalanie przy wadze z profilu (`GET /activities/rates`). */
+export interface ActivityRate {
+  activity_type: ActivityType;
+  kcal_per_min: number;
+}
+
 export type RecipeSource = 'kaggle' | 'user';
 export type ProductSource = 'usda' | 'user';
 
