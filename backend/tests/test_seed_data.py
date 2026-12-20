@@ -6,6 +6,7 @@ import pytest
 
 from calobyte.catalog.constants import CATEGORIES, MEAL_TYPES, UNITS
 from seed import translate
+from seed.categories import CATEGORY_OVERRIDES
 from seed.prepare import MAX_PORTION_KCAL
 
 SEED = Path(__file__).parent.parent / "seed"
@@ -177,3 +178,19 @@ def test_recipes_csv_is_reproducible_from_sources(tmp_path):
     )
     assert problems == []
     assert out.read_bytes() == (SEED / "recipes.csv").read_bytes()
+
+
+def test_category_overrides_move_sweets_and_drinks_out_of_savoury_categories():
+    rows = {r["external_id"]: r for r in _recipes()}
+    assert CATEGORY_OVERRIDES["417"] == "Desery"
+    assert CATEGORY_OVERRIDES["280"] == "Napoje"
+    assert set(CATEGORY_OVERRIDES.values()) == {"Desery", "Napoje"}
+    for external_id, category in CATEGORY_OVERRIDES.items():
+        row = rows[external_id]
+        assert row["category"] == category, external_id
+        assert json.loads(row["meal_types_json"]) == [], external_id
+
+
+def test_almond_flour_is_not_translated_as_sugar():
+    row = next(r for r in _recipes() if r["external_id"] == "417")
+    assert "100 g blanszowanej mąki migdałowej" in json.loads(row["ingredients_json"])

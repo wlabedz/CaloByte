@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from calobyte.catalog.constants import MEAL_TYPES, SWEET_CATEGORIES, UNITS
 from calobyte.core.gemini import AIServiceError, create_interaction
-from seed.categories import polish_category
+from seed.categories import CATEGORY_OVERRIDES, polish_category
 from seed.prepare import SOURCE_COLUMNS
 
 SEED_DIR = Path(__file__).parent
@@ -424,7 +424,9 @@ def _display(ingredient: Ingredient) -> str:
 
 
 def _final_row(row: dict[str, str], t: RecipeTranslation) -> dict[str, str]:
-    category = polish_category(row["category"], row["category_path"])
+    category = CATEGORY_OVERRIDES.get(row["external_id"]) or polish_category(
+        row["category"], row["category_path"]
+    )
     details = [i.model_dump() for i in t.ingredients]
     meal_types = [] if category in SWEET_CATEGORIES else t.meal_types
     final = {c: row[c] for c in BASE_COLUMNS}

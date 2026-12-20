@@ -402,6 +402,17 @@ def test_build_empties_meal_types_for_sweet_categories(tmp_path):
     assert json.loads(r["meal_types_json"]) == []
 
 
+def test_build_applies_category_overrides_by_external_id(tmp_path, monkeypatch):
+    monkeypatch.setattr(translate, "CATEGORY_OVERRIDES", {"1": "Napoje", "2": "Desery"})
+    cache = prepare_cache(tmp_path, count=3)
+    out = tmp_path / "recipes.csv"
+    assert build(tmp_path / "en.csv", cache, out) == []
+    with open(out, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert [r["category"] for r in rows] == ["Zupy i gulasze", "Napoje", "Desery"]
+    assert [json.loads(r["meal_types_json"]) for r in rows] == [["lunch"], [], []]
+
+
 def test_build_refuses_when_translation_missing(tmp_path):
     cache = prepare_cache(tmp_path, count=3)
     lines = cache.read_text(encoding="utf-8").splitlines()
