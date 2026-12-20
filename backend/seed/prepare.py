@@ -1,16 +1,20 @@
-"""One-off script: build cleaned recipes.csv and products.csv seed files.
+"""One-off script: build cleaned recipes_en.csv and products.csv seed files.
 
 Raw Kaggle / USDA files are read as plain data via csv and never copied.
 Usage (from backend/):
-  python -m seed.prepare --kaggle <recipes.csv> --usda-dir <SR Legacy dir> --out seed
+  python -m seed.prepare --kaggle <recipes.csv> --out seed
+  python -m seed.prepare --usda-dir <SR Legacy dir> --out seed
+Recipes are written to <out>/recipes_en.csv (English intermediate file).
 """
 
 import argparse
 import csv
 import json
+import math
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+from calobyte.catalog.constants import UNITS
 from calobyte.nutrition import kcal_from_macros
 from seed.parsing import (
     parse_category,
@@ -19,13 +23,15 @@ from seed.parsing import (
     split_ingredients,
 )
 
-RECIPE_COLUMNS = [
+MAX_PORTION_KCAL = 2500
+SOURCE_COLUMNS = [
     "external_id", "name", "category", "category_path", "servings", "prep_min",
     "cook_min", "total_min", "ingredients_json", "directions", "rating",
-    "source_url", "kcal", "protein", "fat", "carbs", "fiber",
+    "source_url", "kcal", "protein", "fat", "carbs", "fiber", "image_url",
 ]
 PRODUCT_COLUMNS = [
     "external_id", "name", "name_en", "kcal", "protein", "fat", "carbs", "fiber",
+    "unit_weights_json",
 ]
 NUTRIENT_IDS = {
     "kcal": "1008", "protein": "1003", "fat": "1004", "carbs": "1005",
@@ -46,13 +52,14 @@ def _minutes(text: str) -> str:
 
 def prepare_recipes(kaggle_path: Path, out_path: Path) -> int:
     count = 0
+    seen_urls: set[str] = set()
     with open(kaggle_path, newline="", encoding="utf-8") as src, open(
         out_path, "w", newline="", encoding="utf-8"
     ) as dst:
         reader = csv.reader(src)
         header = next(reader)
         idx = {name: i for i, name in enumerate(header)}
-        writer = csv.DictWriter(dst, fieldnames=RECIPE_COLUMNS)
+        writer = csv.DictWriter(dst, fieldnames=SOURCE_COLUMNS, lineterminator="\n")
         writer.writeheader()
         for row in reader:
             fields = {name: row[i] for name, i in idx.items()}
@@ -65,6 +72,10 @@ def prepare_recipes(kaggle_path: Path, out_path: Path) -> int:
             kcal = kcal_from_macros(
                 macros["protein"], macros["carbs"], macros["fat"]
             ).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+            url = col("url")
+            if url in seen_urls or kcal == 0 or kcal > MAX_PORTION_KCAL:
+                continue
+            seen_urls.add(url)
             writer.writerow({
                 "external_id": row[0],
                 "name": col("recipe_name").strip(),
@@ -79,15 +90,38 @@ def prepare_recipes(kaggle_path: Path, out_path: Path) -> int:
                 ),
                 "directions": col("directions"),
                 "rating": col("rating").strip(),
-                "source_url": col("url"),
+                "source_url": url,
                 "kcal": str(kcal),
                 "protein": _num(macros["protein"]),
                 "fat": _num(macros["fat"]),
                 "carbs": _num(macros["carbs"]),
                 "fiber": _num(macros["fiber"]),
+                "image_url": col("img_src").strip(),
             })
             count += 1
     return count
+
+
+def _unit_weights_json(fdc_id: str, raw: str | None) -> str:
+    allowed = {u for u in UNITS if u not in ("g", "portion")}
+    try:
+        weights = json.loads(raw) if raw else None
+    except json.JSONDecodeError:
+        weights = None
+    valid = isinstance(weights, dict) and all(
+        k in allowed
+        and isinstance(v, (int, float))
+        and not isinstance(v, bool)
+        and math.isfinite(v)
+        and v > 0
+        for k, v in weights.items()
+    )
+    if not valid:
+        raise ValueError(
+            f"fdc_id {fdc_id} has invalid unit_weights_json {raw!r}: expected a "
+            f"JSON object with keys from {sorted(allowed)} and numbers above 0"
+        )
+    return json.dumps(weights, ensure_ascii=False)
 
 
 def prepare_products(usda_dir: Path, selection_path: Path, out_path: Path) -> int:
@@ -117,7 +151,7 @@ def prepare_products(usda_dir: Path, selection_path: Path, out_path: Path) -> in
                 ] = Decimal(r["amount"])
 
     with open(out_path, "w", newline="", encoding="utf-8") as dst:
-        writer = csv.DictWriter(dst, fieldnames=PRODUCT_COLUMNS)
+        writer = csv.DictWriter(dst, fieldnames=PRODUCT_COLUMNS, lineterminator="\n")
         writer.writeheader()
         for r in selection:
             fdc = r["fdc_id"]
@@ -131,22 +165,28 @@ def prepare_products(usda_dir: Path, selection_path: Path, out_path: Path) -> in
                 "name": r["name_pl"],
                 "name_en": descriptions[fdc],
                 **{k: _num(vals.get(k, Decimal(0))) for k in NUTRIENT_IDS},
+                "unit_weights_json": _unit_weights_json(fdc, r.get("unit_weights_json")),
             })
     return len(selection)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kaggle", type=Path, required=True)
-    ap.add_argument("--usda-dir", type=Path, required=True)
+    ap.add_argument("--kaggle", type=Path)
+    ap.add_argument("--usda-dir", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
+    if args.kaggle is None and args.usda_dir is None:
+        ap.error("at least one of --kaggle or --usda-dir is required")
     args.out.mkdir(parents=True, exist_ok=True)
-    n = prepare_recipes(args.kaggle, args.out / "recipes.csv")
-    m = prepare_products(
-        args.usda_dir, args.out / "usda_selection.csv", args.out / "products.csv"
-    )
-    print(f"recipes: {n}, products: {m}")
+    if args.kaggle is not None:
+        n = prepare_recipes(args.kaggle, args.out / "recipes_en.csv")
+        print(f"recipes: {n}")
+    if args.usda_dir is not None:
+        m = prepare_products(
+            args.usda_dir, args.out / "usda_selection.csv", args.out / "products.csv"
+        )
+        print(f"products: {m}")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 ---
 title: Encja meals
 sources: [raw/miro/2026-11-07-board.md, backend/calobyte/meals/models.py, backend/calobyte/meals/schemas.py, backend/calobyte/meals/router.py, backend/calobyte/meals/service.py, backend/calobyte/meals/parser.py, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/features/add-meal/, frontend/src/app/features/dashboard/, frontend/src/app/features/history/]
-code_sha: 8af1511
+code_sha: 6acca49
 updated: 2026-12-13
 ---
 

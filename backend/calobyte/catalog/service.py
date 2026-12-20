@@ -1,9 +1,11 @@
 import uuid
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, func, not_, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from calobyte.catalog.constants import CATEGORIES, DEFAULT_RATING, SWEET_CATEGORIES
 from calobyte.catalog.models import Product, Recipe, RecipeItem, RecipeSource
 from calobyte.catalog.schemas import RecipeIn
 from calobyte.nutrition import Macros, recipe_per_serving
@@ -98,3 +100,92 @@ def _apply(db: Session, recipe: Recipe, data: RecipeIn) -> None:
         f"{_format_weight(i.weight_g)} g {i.product.name}" for i in recipe.items
     ]
     update_recipe_macros(recipe)
+
+
+def recipe_unit_weights(recipe: Recipe) -> dict[str, float]:
+    if recipe.source != RecipeSource.user:
+        return recipe.unit_weights
+    total = sum((i.weight_g for i in recipe.items), Decimal(0))
+    portion = (total / recipe.servings).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return {"portion": float(portion)}
+
+
+def recipe_ingredients(recipe: Recipe) -> list[dict]:
+    if recipe.source != RecipeSource.user:
+        return recipe.ingredients
+    return [
+        {"amount": float(i.weight_g), "unit": "g", "name": i.product.name}
+        for i in recipe.items
+    ]
+
+
+def list_conditions(
+    *,
+    q: str | None = None,
+    category: str | None = None,
+    source: RecipeSource | None = None,
+    user_id: uuid.UUID | None = None,
+    meal_type: str | None = None,
+    max_kcal: int | None = None,
+    max_total_min: int | None = None,
+    min_protein: int | None = None,
+) -> list[ColumnElement[bool]]:
+    conditions: list[ColumnElement[bool]] = []
+    needle = q.strip().lower() if q else ""
+    if needle:
+        ingredient = func.unnest(Recipe.ingredients_text).column_valued("ingredient")
+        in_ingredients = (
+            select(1).where(func.lower(ingredient).contains(needle, autoescape=True)).exists()
+        )
+        conditions.append(
+            or_(func.lower(Recipe.name).contains(needle, autoescape=True), in_ingredients)
+        )
+    if category:
+        conditions.append(Recipe.category == category)
+    if source:
+        conditions.append(Recipe.source == source)
+    if user_id is not None:
+        conditions.append(Recipe.user_id == user_id)
+    if meal_type:
+        conditions.append(
+            or_(
+                Recipe.meal_types.contains([meal_type]),
+                and_(
+                    Recipe.source == RecipeSource.user,
+                    func.cardinality(Recipe.meal_types) == 0,
+                ),
+            )
+        )
+    if max_kcal is not None:
+        conditions.append(Recipe.kcal <= max_kcal)
+    if max_total_min is not None:
+        conditions.append(Recipe.total_min <= max_total_min)
+    if min_protein is not None:
+        conditions.append(Recipe.protein >= min_protein)
+    reveals_sweets = (
+        bool(needle) or bool(category) or user_id is not None or source == RecipeSource.user
+    )
+    if not reveals_sweets:
+        conditions.append(
+            or_(Recipe.category.is_(None), not_(Recipe.category.in_(SWEET_CATEGORIES)))
+        )
+    return conditions
+
+
+def recipe_order() -> tuple[Any, ...]:
+    return (
+        func.coalesce(Recipe.rating, DEFAULT_RATING).desc(),
+        Recipe.name,
+        Recipe.id,
+    )
+
+
+def category_counts(db: Session) -> list[tuple[str, int]]:
+    count = func.count()
+    rows = db.execute(
+        select(Recipe.category, count)
+        .where(Recipe.category.in_(CATEGORIES))
+        .group_by(Recipe.category)
+    ).all()
+    found = {c: n for c, n in rows}
+    return [(c, found[c]) for c in CATEGORIES if c in found]

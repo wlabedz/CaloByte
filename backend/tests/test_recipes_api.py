@@ -22,9 +22,11 @@ def make_product(db, name, **kw):
 
 
 def make_seed_recipe(db, name, category=None, source=RecipeSource.kaggle, **kw):
-    r = Recipe(name=name, source=source, external_id="k-" + name, category=category,
-               servings=2, ingredients_text=["a", "b"], directions="d",
-               kcal=100, protein=1, fat=1, carbs=1, fiber=1, **kw)
+    vals = {"servings": 2, "ingredients_text": ["a", "b"], "directions": "d",
+            "kcal": 100, "protein": 1, "fat": 1, "carbs": 1, "fiber": 1}
+    vals.update(kw)
+    r = Recipe(name=name, source=source, external_id=f"k-{uuid.uuid4()}", category=category,
+               **vals)
     db.add(r)
     db.commit()
     return r
@@ -66,13 +68,162 @@ def test_pagination(client, db_session):
 
 
 def test_categories(client, db_session):
-    make_seed_recipe(db_session, "A", category="Zupy")
-    make_seed_recipe(db_session, "B", category="Ciasta")
-    make_seed_recipe(db_session, "C", category="Ciasta")
+    make_seed_recipe(db_session, "A", category="Zupy i gulasze")
+    make_seed_recipe(db_session, "B", category="Śniadania")
+    make_seed_recipe(db_session, "C", category="Śniadania")
     make_seed_recipe(db_session, "D")
+    make_seed_recipe(db_session, "E", category="Moja kategoria", source=RecipeSource.user)
+    make_seed_recipe(db_session, "F", category="Napoje")
     r = client.get("/recipes/categories")
     assert r.status_code == 200
-    assert r.json() == [{"category": "Ciasta", "count": 2}, {"category": "Zupy", "count": 1}]
+    assert r.json() == [
+        {"category": "Śniadania", "count": 2},
+        {"category": "Zupy i gulasze", "count": 1},
+        {"category": "Napoje", "count": 1},
+    ]
+
+
+def names(client, **params):
+    r = client.get("/recipes", params=params)
+    assert r.status_code == 200
+    return [x["name"] for x in r.json()["items"]]
+
+
+def test_q_matches_ingredient_line(client, db_session):
+    make_seed_recipe(db_session, "Gulasz", ingredients_text=["500 g Pierś z kurczaka", "sól"])
+    make_seed_recipe(db_session, "Sałatka", ingredients_text=["sałata"])
+    assert names(client, q="kurczak") == ["Gulasz"]
+    assert names(client, q="PIERŚ Z") == ["Gulasz"]
+
+
+def test_q_is_case_insensitive_for_polish_letters(client, db_session):
+    make_seed_recipe(db_session, "Żurek", ingredients_text=["Śmietana"])
+    assert names(client, q="żUREK") == ["Żurek"]
+    assert names(client, q="śmietana") == ["Żurek"]
+    assert names(client, q="ŚMIETANA") == ["Żurek"]
+
+
+def test_q_does_not_match_across_ingredients(client, db_session):
+    make_seed_recipe(db_session, "Zupa", ingredients_text=["mąka", "cukier"])
+    assert names(client, q="mąka cukier") == []
+    assert names(client, q="ka c") == []
+
+
+def test_q_takes_wildcards_literally(client, db_session):
+    make_seed_recipe(db_session, "Sok", ingredients_text=["100% soku"])
+    make_seed_recipe(db_session, "Inny", ingredients_text=["1000 g wody"])
+    make_seed_recipe(db_session, "Pod_kreska", ingredients_text=["x"])
+    make_seed_recipe(db_session, "Podakreska", ingredients_text=["x"])
+    assert names(client, q="100%") == ["Sok"]
+    assert names(client, q="od_k") == ["Pod_kreska"]
+
+
+def test_blank_q_is_ignored(client, db_session):
+    make_seed_recipe(db_session, "A")
+    make_seed_recipe(db_session, "B", category="Desery")
+    assert names(client, q="   ") == ["A"]
+    assert names(client, q="") == ["A"]
+
+
+def test_numeric_filters_are_inclusive(client, db_session):
+    make_seed_recipe(db_session, "Nisko", kcal=299, protein=24, total_min=30)
+    make_seed_recipe(db_session, "Równo", kcal=300, protein=25, total_min=31)
+    make_seed_recipe(db_session, "Wysoko", kcal=301, protein=26, total_min=29)
+    make_seed_recipe(db_session, "BezCzasu", kcal=300, protein=25)
+    assert names(client, max_kcal=300) == ["BezCzasu", "Nisko", "Równo"]
+    assert names(client, min_protein=25) == ["BezCzasu", "Równo", "Wysoko"]
+    assert names(client, max_total_min=30) == ["Nisko", "Wysoko"]
+    assert names(client, max_kcal=0) == []
+
+
+def test_numeric_filters_validate(client, db_session):
+    assert client.get("/recipes", params={"max_kcal": -1}).status_code == 422
+    assert client.get("/recipes", params={"min_protein": -1}).status_code == 422
+    assert client.get("/recipes", params={"max_total_min": 0}).status_code == 422
+    assert client.get("/recipes", params={"meal_type": "brunch"}).status_code == 422
+
+
+def test_sweet_categories_hidden_by_default(client, db_session, auth, auth_user):
+    make_seed_recipe(db_session, "Obiad", category="Dania główne")
+    make_seed_recipe(db_session, "BezKategorii")
+    make_seed_recipe(db_session, "Sernik", category="Desery", meal_types=["lunch"],
+                     kcal=100, protein=30, total_min=5)
+    make_seed_recipe(db_session, "Cola", category="Napoje")
+    mine = make_seed_recipe(db_session, "Mój deser", category="Desery", source=RecipeSource.user)
+    mine.user_id = auth_user.id
+    db_session.commit()
+    assert names(client) == ["BezKategorii", "Obiad"]
+    assert names(client, meal_type="lunch") == []
+    assert names(client, max_kcal=500, min_protein=1, max_total_min=10) == []
+    assert names(client, q="sernik") == ["Sernik"]
+    assert names(client, category="Napoje") == ["Cola"]
+    assert names(client, source="user") == ["Mój deser"]
+    r = client.get("/recipes", headers=auth, params={"mine": True})
+    assert [x["name"] for x in r.json()["items"]] == ["Mój deser"]
+    assert client.get("/recipes").json()["total"] == 2
+
+
+def test_meal_type_filter(client, db_session):
+    make_seed_recipe(db_session, "Lunch", meal_types=["lunch", "dinner"])
+    make_seed_recipe(db_session, "Śniadanie", meal_types=["breakfast"])
+    make_seed_recipe(db_session, "BezPory")
+    make_seed_recipe(db_session, "UserBezPory", source=RecipeSource.user)
+    make_seed_recipe(db_session, "UserKolacja", source=RecipeSource.user, meal_types=["dinner"])
+    assert names(client, meal_type="lunch") == ["Lunch", "UserBezPory"]
+    assert names(client, meal_type="dinner") == ["Lunch", "UserBezPory", "UserKolacja"]
+    assert names(client, meal_type="breakfast") == ["Śniadanie", "UserBezPory"]
+
+
+def test_filters_combine_and_total_matches(client, db_session):
+    make_seed_recipe(db_session, "Pasuje", category="Dania główne", meal_types=["lunch"],
+                     kcal=400, protein=30, total_min=20, ingredients_text=["kurczak"])
+    make_seed_recipe(db_session, "ZaTłusty", category="Dania główne", meal_types=["lunch"],
+                     kcal=900, protein=30, total_min=20, ingredients_text=["kurczak"])
+    make_seed_recipe(db_session, "ZaMałoBiałka", category="Dania główne", meal_types=["lunch"],
+                     kcal=400, protein=5, total_min=20, ingredients_text=["kurczak"])
+    make_seed_recipe(db_session, "InnaPora", category="Dania główne", meal_types=["dinner"],
+                     kcal=400, protein=30, total_min=20, ingredients_text=["kurczak"])
+    make_seed_recipe(db_session, "Wolne", category="Dania główne", meal_types=["lunch"],
+                     kcal=400, protein=30, total_min=90, ingredients_text=["kurczak"])
+    params = {"q": "kurczak", "category": "Dania główne", "meal_type": "lunch",
+              "max_kcal": 500, "min_protein": 25, "max_total_min": 30}
+    r = client.get("/recipes", params={**params, "limit": 1}).json()
+    assert [x["name"] for x in r["items"]] == ["Pasuje"]
+    assert r["total"] == 1
+    r = client.get("/recipes", params={"max_kcal": 500, "limit": 1, "page": 2}).json()
+    assert r["total"] == 4
+    assert len(r["items"]) == 1
+
+
+def test_order_by_rating_then_name(client, db_session):
+    make_seed_recipe(db_session, "Dobry", rating=Decimal("4.2"))
+    make_seed_recipe(db_session, "Najlepszy", rating=Decimal("4.8"))
+    make_seed_recipe(db_session, "Bez oceny")
+    make_seed_recipe(db_session, "Aaa bez oceny")
+    make_seed_recipe(db_session, "Zzz 4.5", rating=Decimal("4.5"))
+    assert names(client) == ["Najlepszy", "Aaa bez oceny", "Bez oceny", "Zzz 4.5", "Dobry"]
+
+
+def test_order_paging_is_stable(client, db_session):
+    for _ in range(5):
+        make_seed_recipe(db_session, "Takie same")
+    seen = []
+    for page in (1, 2, 3):
+        r = client.get("/recipes", params={"page": page, "limit": 2}).json()
+        seen += [x["id"] for x in r["items"]]
+    assert len(set(seen)) == 5
+
+
+def test_list_query_count_is_constant(client, db_session, count_queries):
+    def count(size):
+        for n in range(size):
+            make_seed_recipe(db_session, f"R{size}-{n}")
+        with count_queries() as queries:
+            r = client.get("/recipes", params={"q": "r", "meal_type": "lunch", "max_kcal": 999})
+        assert r.status_code == 200
+        return len(queries)
+
+    assert count(1) == count(8)
 
 
 def test_detail_kaggle_and_404(client, db_session):
@@ -206,3 +357,34 @@ def test_list_mine(client, db_session, auth, make_user, headers_for):
     assert [x["name"] for x in mine["items"]] == ["Moja"]
     assert client.get("/recipes", params={"mine": True}).status_code == 401
     assert client.get("/recipes").json()["total"] == 3
+
+
+def test_detail_of_user_recipe_derives_portion_weight(client, db_session, auth):
+    _, _, items = two_items(db_session)
+    rid = client.post("/recipes", headers=auth, json=body(items)).json()["id"]
+    d = client.get(f"/recipes/{rid}").json()
+    assert d["unit_weights"] == {"portion": 80}
+    assert d["ingredients"][0] == {"amount": 150, "unit": "g", "name": "chleb"}
+    assert (d["image_url"], d["meal_types"], d["macros_estimated"]) == (None, [], False)
+
+
+def test_detail_of_catalogue_recipe_returns_stored_fields(client, db_session):
+    rec = make_seed_recipe(
+        db_session,
+        "Rosół",
+        unit_weights={"portion": 350, "ml": 1},
+        image_url="https://img.example/rosol.jpg",
+        meal_types=["lunch"],
+        ingredients=[{"amount": 1.5, "unit": "l", "name": "woda"}],
+        macros_estimated=True,
+    )
+    d = client.get(f"/recipes/{rec.id}").json()
+    assert d["unit_weights"] == {"portion": 350, "ml": 1}
+    assert d["image_url"] == "https://img.example/rosol.jpg"
+    assert d["meal_types"] == ["lunch"]
+    assert d["macros_estimated"] is True
+    assert d["ingredients"] == [{"amount": 1.5, "unit": "l", "name": "woda"}]
+    listed = client.get("/recipes").json()["items"][0]
+    assert listed["image_url"] == "https://img.example/rosol.jpg"
+    assert listed["meal_types"] == ["lunch"]
+    assert listed["macros_estimated"] is True

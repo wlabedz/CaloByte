@@ -29,9 +29,14 @@ mypy
 pytest --cov=.
 alembic upgrade head        # wymaga DATABASE_URL_UNPOOLED w backend/.env.local
 uvicorn app:app --reload
-python -m seed              # ładuje backend/seed/*.csv do bazy
-python -m seed.prepare --kaggle <plik> --usda-dir <katalog> --out seed   # regeneruje CSV
+python -m seed              # ładuje backend/seed/recipes.csv i products.csv do bazy
+python -m seed.prepare --kaggle <plik> --usda-dir <katalog> --out seed   # regeneruje recipes_en.csv i products.csv
+python -m seed.translate run     # tłumaczy brakujące dania z recipes_en.csv przez Gemini (wymaga GEMINI_API_KEY)
+python -m seed.translate check   # sprawdza recipe_translations.jsonl
+python -m seed.translate build   # buduje recipes.csv z recipes_en.csv i recipe_translations.jsonl
 ```
+
+Tłumaczenia w `backend/seed/recipe_translations.jsonl` są danymi w repo. `recipes.csv` się z nich buduje i nie edytuje się go ręcznie (test to sprawdza).
 
 Testy backendu wymagają lokalnego Postgresa, np. `docker run -d --name calobyte-pg -p 5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=calobyte_test postgres:17`. Domyślny adres to `postgresql://postgres:postgres@localhost:5432/calobyte_test`; nadpisują go `DATABASE_URL` i `DATABASE_URL_UNPOOLED`. `tests/conftest.py` odmawia uruchomienia testów na bazie spoza hosta lokalnego.
 

@@ -9,8 +9,7 @@ const recipe = (overrides: Partial<ChatRecipe> = {}): ChatRecipe => ({
   id: 'r-1',
   meal: 'Śniadanie',
   title: 'Owsianka proteinowa',
-  original_title: 'Protein Oatmeal',
-  category: 'Breakfast and Brunch',
+  category: 'Śniadania',
   url: 'https://example.com/oatmeal',
   ready_in_minutes: 10,
   servings: 1,
@@ -86,6 +85,17 @@ describe('ChatComponent', () => {
       );
     expect(links(0)).toEqual(['/recipes/r-1', 'https://example.com/oatmeal']);
     expect(links(1)).toEqual(['/recipes/r-2']);
+  });
+
+  it('shows only the Polish title from the database on the card', async () => {
+    send.mockReturnValue(
+      of(reply({ recipes: [{ ...recipe(), original_title: 'Protein Oatmeal' } as ChatRecipe] })),
+    );
+
+    await typeAndSend('Śniadanie');
+
+    expect(element.querySelector('.recipe-original')).toBeNull();
+    expect(element.querySelector('.recipe')!.textContent).not.toContain('Protein Oatmeal');
   });
 
   it('continues the conversation with the interaction id from the previous reply', async () => {

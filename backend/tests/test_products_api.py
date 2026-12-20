@@ -131,3 +131,10 @@ def test_recalculation_query_count_does_not_grow(client, auth, auth_user, db_ses
         return len(queries)
 
     assert update_queries(1, "A") == update_queries(5, "B")
+
+
+def test_product_returns_unit_weights(client, db_session):
+    p = make_product(db_session, "Jajko", unit_weights={"piece": 50})
+    assert client.get(f"/products/{p.id}").json()["unit_weights"] == {"piece": 50}
+    plain = make_product(db_session, "Mąka")
+    assert client.get(f"/products/{plain.id}").json()["unit_weights"] == {}

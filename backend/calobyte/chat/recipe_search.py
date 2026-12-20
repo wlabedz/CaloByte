@@ -1,5 +1,6 @@
 """Recipe search for the chat: the model's search_recipes tool runs on our `recipes` table."""
 
+import re
 import uuid
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TypedDict
@@ -7,12 +8,18 @@ from typing import TypedDict
 from sqlalchemy import and_, case, func, not_, or_, select
 from sqlalchemy.orm import Session
 
+from calobyte.catalog.constants import SWEET_CATEGORIES
 from calobyte.catalog.models import Recipe
+from calobyte.catalog.service import recipe_order
+from calobyte.chat.diets import stems_for
 
 DEFAULT_LIMIT = 8
-# Almost half of the Kaggle catalogue is desserts and drinks (also under other categories,
-# e.g. "Breakfast and Brunch/Drinks"); leave them out unless the category asks for them.
-EXCLUDED_BY_DEFAULT = ("dessert", "drink")
+SEPARATORS = (
+    "()[]{}/\\\"'„”“«»‘’´,.;:-–—+*!?&|•…"
+    "\u2009\u200a\u2010\u2011\u2212\u00a0\u2007\u202f \t\n\r\f\v"
+)
+SEPARATOR_PATTERN = "[" + "".join(f"\\u{ord(char):04x}" for char in SEPARATORS) + "]+"
+SEPARATOR_RE = re.compile(SEPARATOR_PATTERN)
 
 
 class FoundRecipe(TypedDict):
@@ -60,39 +67,53 @@ def search_recipes(
     category: str = "",
     max_calories: int | None = None,
     min_protein: int | None = None,
-    exclude_ingredients: list[str] | None = None,
+    exclude_ingredients: list[str] | str | None = None,
+    diets: list[str] | str | None = None,
     limit: int = DEFAULT_LIMIT,
 ) -> list[FoundRecipe]:
     ingredients = func.lower(func.array_to_string(Recipe.ingredients_text, " "))
     name = func.lower(Recipe.name)
-    # "Breakfast and Brunch/Drinks": the path is more specific than the category.
-    categories = func.lower(func.concat_ws("/", Recipe.category, Recipe.category_path))
+    category = category.strip()
+    diet_stems = stems_for(diets or [])
     words = query.split()
+    if isinstance(exclude_ingredients, str):
+        exclude_ingredients = [exclude_ingredients]
     conditions = [Recipe.kcal > 0]
 
-    # Every word has to appear in the name or the ingredients ("chicken rice").
     for word in words:
         conditions.append(or_(_contains(name, word), _contains(ingredients, word)))
     # There are no diet tags in the dataset, so diets and allergies exclude ingredients.
-    for word in filter(None, (w.strip() for w in exclude_ingredients or [])):
-        conditions.append(not_(or_(_contains(name, word), _contains(ingredients, word))))
+    typed = (SEPARATOR_RE.sub(" ", w.lower()).strip() for w in exclude_ingredients or [])
+    excluded = [*filter(None, typed), *diet_stems]
+    statement = select(Recipe)
+    if excluded:
+        ingredients_line = func.array_to_string(Recipe.ingredients_text, " ")
+        text = func.concat(" ", Recipe.name, " ", ingredients_line)
+        normalised = (
+            select(
+                Recipe.id.label("id"),
+                func.regexp_replace(func.lower(text), SEPARATOR_PATTERN, " ", "g").label("text"),
+            )
+            .cte("normalised")
+            .prefix_with("MATERIALIZED")
+        )
+        statement = statement.join(normalised, normalised.c.id == Recipe.id)
+        conditions.extend(not_(_contains(normalised.c.text, word)) for word in excluded)
 
     if category:
-        conditions.append(_contains(categories, category))
-    for word in EXCLUDED_BY_DEFAULT:
-        if word not in category.lower():
-            conditions.append(not_(_contains(categories, word)))
+        conditions.append(_contains(func.lower(Recipe.category), category))
+    else:
+        conditions.append(or_(Recipe.category.is_(None), Recipe.category.not_in(SWEET_CATEGORIES)))
     if max_calories is not None:
         conditions.append(Recipe.kcal <= max_calories)
     if min_protein is not None:
         conditions.append(Recipe.protein >= min_protein)
 
-    # "chicken" in the name beats "chicken broth" among the ingredients.
-    order = [Recipe.rating.desc().nulls_last(), Recipe.name, Recipe.id]
+    order = list(recipe_order())
     if words:
         order.insert(0, case((and_(*(_contains(name, w) for w in words)), 0), else_=1))
     # The dataset repeats some recipes under different ids; show each name once.
-    rows = db.scalars(select(Recipe).where(*conditions).order_by(*order).limit(limit * 2))
+    rows = db.scalars(statement.where(*conditions).order_by(*order).limit(limit * 2))
     unique: dict[str, Recipe] = {}
     for recipe in rows:
         unique.setdefault(recipe.name.lower(), recipe)

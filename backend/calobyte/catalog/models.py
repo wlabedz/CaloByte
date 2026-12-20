@@ -4,6 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Enum,
@@ -17,7 +18,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from calobyte.core.db import Base
@@ -51,6 +52,9 @@ class Product(Base):
     fat: Mapped[Decimal] = mapped_column(Numeric(6, 2))
     carbs: Mapped[Decimal] = mapped_column(Numeric(6, 2))
     fiber: Mapped[Decimal] = mapped_column(Numeric(6, 2))
+    unit_weights: Mapped[dict[str, float]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey(User.id, ondelete="SET NULL")
     )
@@ -99,6 +103,20 @@ class Recipe(Base):
     fat: Mapped[Decimal] = mapped_column(Numeric(7, 2))
     carbs: Mapped[Decimal] = mapped_column(Numeric(7, 2))
     fiber: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    name_en: Mapped[str | None] = mapped_column(String(200))
+    image_url: Mapped[str | None] = mapped_column(String(500))
+    ingredients: Mapped[list[dict]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )
+    meal_types: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), default=list, server_default=text("'{}'::text[]")
+    )
+    unit_weights: Mapped[dict[str, float]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
+    macros_estimated: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey(User.id, ondelete="SET NULL")
     )

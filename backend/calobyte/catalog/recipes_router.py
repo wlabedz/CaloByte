@@ -9,6 +9,7 @@ from calobyte.catalog import service
 from calobyte.catalog.models import Recipe, RecipeItem, RecipeSource
 from calobyte.catalog.schemas import (
     CategoryCount,
+    MealType,
     RecipeDetail,
     RecipeIn,
     RecipeItemOut,
@@ -54,9 +55,15 @@ def _item_out(item: RecipeItem) -> RecipeItemOut:
 
 
 def _detail(recipe: Recipe) -> RecipeDetail:
-    fields = {n: getattr(recipe, n) for n in RecipeDetail.model_fields if n != "items"}
+    derived = {"items", "ingredients", "unit_weights"}
+    fields = {n: getattr(recipe, n) for n in RecipeDetail.model_fields if n not in derived}
     items = [_item_out(i) for i in recipe.items] if recipe.source == RecipeSource.user else []
-    return RecipeDetail(**fields, items=items)
+    return RecipeDetail(
+        **fields,
+        items=items,
+        ingredients=service.recipe_ingredients(recipe),
+        unit_weights=service.recipe_unit_weights(recipe),
+    )
 
 
 def _unknown_product(error: service.UnknownProductError) -> HTTPException:
@@ -73,23 +80,28 @@ def list_recipes(
     mine: bool = False,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    meal_type: MealType | None = None,
+    max_kcal: Annotated[int | None, Query(ge=0)] = None,
+    max_total_min: Annotated[int | None, Query(ge=1)] = None,
+    min_protein: Annotated[int | None, Query(ge=0)] = None,
 ):
-    conditions = []
-    if q:
-        conditions.append(func.lower(Recipe.name).contains(q.lower(), autoescape=True))
-    if category:
-        conditions.append(Recipe.category == category)
-    if source:
-        conditions.append(Recipe.source == source)
-    if mine:
-        if user is None:
-            raise HTTPException(401, "Zaloguj się, aby zobaczyć swoje przepisy.")
-        conditions.append(Recipe.user_id == user.id)
+    if mine and user is None:
+        raise HTTPException(401, "Zaloguj się, aby zobaczyć swoje przepisy.")
+    conditions = service.list_conditions(
+        q=q,
+        category=category,
+        source=source,
+        user_id=user.id if mine and user else None,
+        meal_type=meal_type,
+        max_kcal=max_kcal,
+        max_total_min=max_total_min,
+        min_protein=min_protein,
+    )
     total = db.scalar(select(func.count()).select_from(Recipe).where(*conditions)) or 0
     rows = db.scalars(
         select(Recipe)
         .where(*conditions)
-        .order_by(Recipe.name, Recipe.id)
+        .order_by(*service.recipe_order())
         .offset((page - 1) * limit)
         .limit(limit)
     ).all()
@@ -103,14 +115,7 @@ def list_recipes(
 
 @router.get("/categories", response_model=list[CategoryCount])
 def list_categories(db: DbSession):
-    count = func.count()
-    rows = db.execute(
-        select(Recipe.category, count)
-        .where(Recipe.category.is_not(None))
-        .group_by(Recipe.category)
-        .order_by(count.desc(), Recipe.category)
-    ).all()
-    return [CategoryCount(category=c, count=n) for c, n in rows if c is not None]
+    return [CategoryCount(category=c, count=n) for c, n in service.category_counts(db)]
 
 
 @router.get("/{recipe_id}", response_model=RecipeDetail)
