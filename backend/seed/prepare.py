@@ -59,7 +59,7 @@ def prepare_recipes(kaggle_path: Path, out_path: Path) -> int:
         reader = csv.reader(src)
         header = next(reader)
         idx = {name: i for i, name in enumerate(header)}
-        writer = csv.DictWriter(dst, fieldnames=SOURCE_COLUMNS)
+        writer = csv.DictWriter(dst, fieldnames=SOURCE_COLUMNS, lineterminator="\n")
         writer.writeheader()
         for row in reader:
             fields = {name: row[i] for name, i in idx.items()}
@@ -151,7 +151,7 @@ def prepare_products(usda_dir: Path, selection_path: Path, out_path: Path) -> in
                 ] = Decimal(r["amount"])
 
     with open(out_path, "w", newline="", encoding="utf-8") as dst:
-        writer = csv.DictWriter(dst, fieldnames=PRODUCT_COLUMNS)
+        writer = csv.DictWriter(dst, fieldnames=PRODUCT_COLUMNS, lineterminator="\n")
         writer.writeheader()
         for r in selection:
             fdc = r["fdc_id"]

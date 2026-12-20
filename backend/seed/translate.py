@@ -460,7 +460,7 @@ def build(source_csv: Path, cache: Path, out: Path) -> list[str]:
     tmp = out.with_name(out.name + ".tmp")
     try:
         with open(tmp, "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=RECIPE_COLUMNS)
+            writer = csv.DictWriter(f, fieldnames=RECIPE_COLUMNS, lineterminator="\n")
             writer.writeheader()
             writer.writerows(final)
         os.replace(tmp, out)
