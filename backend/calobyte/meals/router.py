@@ -57,6 +57,11 @@ def get_meal(meal_id: uuid.UUID, user: CurrentUser, db: DbSession):
     return _own_meal(db, meal_id, user)
 
 
+@router.put("/meals/{meal_id}", response_model=MealOut)
+def update_meal(meal_id: uuid.UUID, data: MealIn, user: CurrentUser, db: DbSession):
+    return service.update_meal(db, _own_meal(db, meal_id, user), data)
+
+
 @router.delete("/meals/{meal_id}", status_code=204)
 def delete_meal(meal_id: uuid.UUID, user: CurrentUser, db: DbSession):
     db.delete(_own_meal(db, meal_id, user))

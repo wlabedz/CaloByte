@@ -93,14 +93,23 @@
               </p>
             </div>
 
-            <button
-              type="button"
-              class="delete-button"
-              [attr.aria-label]="'Usuń posiłek ' + meal.name"
-              (click)="deleteMeal(meal)"
-            >
-              Usuń
-            </button>
+            <div class="meal-actions">
+              <a
+                class="edit-button"
+                [routerLink]="['/meals', meal.id, 'edit']"
+                [attr.aria-label]="'Edytuj posiłek ' + meal.name"
+              >
+                Edytuj
+              </a>
+              <button
+                type="button"
+                class="delete-button"
+                [attr.aria-label]="'Usuń posiłek ' + meal.name"
+                (click)="deleteMeal(meal)"
+              >
+                Usuń
+              </button>
+            </div>
           </li>
         }
       </ul>

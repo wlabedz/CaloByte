@@ -102,6 +102,65 @@ def test_get_and_delete_meal(client, auth, make_user, headers_for):
     assert client.delete(f"/meals/{uuid.uuid4()}", headers=auth).status_code == 404
 
 
+def test_update_meal_replaces_fields_and_items(client, auth):
+    meal = client.post("/meals", headers=auth, json=meal_body()).json()
+    body = meal_body(
+        name="Owsianka",
+        meal_type="dinner",
+        eaten_at="2026-11-28T19:30:00+01:00",
+        raw_prompt=None,
+        items=[
+            {"ingredient_name": " Płatki owsiane ", "weight_g": 50, "kcal": 190, "protein": 6.5,
+             "fat": 3.5, "carbs": 33, "fiber": 5},
+        ],
+    )
+
+    r = client.put(f"/meals/{meal['id']}", headers=auth, json=body)
+
+    assert r.status_code == 200
+    updated = r.json()
+    assert updated["id"] == meal["id"]
+    assert updated["name"] == "Owsianka"
+    assert updated["meal_type"] == "dinner"
+    assert updated["raw_prompt"] is None
+    assert updated["total_kcal"] == 190
+    assert updated["total_fiber"] == 5
+    assert [i["ingredient_name"] for i in updated["items"]] == ["Płatki owsiane"]
+    assert client.get(f"/meals/{meal['id']}", headers=auth).json() == updated
+
+
+def test_update_meal_only_own_and_existing(client, auth, make_user, headers_for):
+    meal_id = client.post("/meals", headers=auth, json=meal_body()).json()["id"]
+    other = headers_for(make_user("jan@example.com", "Jan"))
+
+    assert client.put(f"/meals/{meal_id}", headers=other, json=meal_body(name="Cudzy")).status_code == 404
+    assert client.put(f"/meals/{uuid.uuid4()}", headers=auth, json=meal_body()).status_code == 404
+    assert client.put(f"/meals/{meal_id}", json=meal_body()).status_code == 401
+    assert client.get(f"/meals/{meal_id}", headers=auth).json()["name"] == "Kanapki"
+
+
+def test_update_meal_validation(client, auth):
+    meal_id = client.post("/meals", headers=auth, json=meal_body()).json()["id"]
+
+    assert client.put(f"/meals/{meal_id}", headers=auth, json=meal_body(items=[])).status_code == 422
+    naive = meal_body(eaten_at="2026-11-28T08:15:00")
+    assert client.put(f"/meals/{meal_id}", headers=auth, json=naive).status_code == 422
+    assert client.get(f"/meals/{meal_id}", headers=auth).json()["total_kcal"] == 305.5
+
+
+def test_update_query_count_does_not_grow(client, auth, db_session, count_queries):
+    def update_queries(size):
+        item = meal_body()["items"][0]
+        meal_id = client.post("/meals", headers=auth, json=meal_body(items=[item] * size)).json()["id"]
+        db_session.expunge_all()
+        with count_queries() as queries:
+            r = client.put(f"/meals/{meal_id}", headers=auth, json=meal_body(items=[item] * size))
+            assert r.status_code == 200
+        return len(queries)
+
+    assert update_queries(1) == update_queries(6)
+
+
 def test_parse_ai(client, auth, db_session, monkeypatch):
     answer = {
         "name": "Owsianka",
