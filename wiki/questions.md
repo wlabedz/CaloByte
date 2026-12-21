@@ -41,7 +41,7 @@ Które repozytorium jest główne: `pwjtd/CaloByte` (link na tablicy) czy `wlabe
 <a id="q-005"></a>
 ## Q-005 · architektura · otwarte
 Czy przechodzimy na strukturę backendu z Miro (`backend/app/api/`, `services/`, `main.py`, `tests/`), czy zostaje podział według funkcji (`backend/calobyte/{users, catalog, meals, chat}/`)?
-- Kontekst: przykładowa struktura w Miro to warstwy. Do 2026-12-12 backend był płaski (`app.py`, `db.py`, `models.py`); branch `refactor/backend-feature-packages` proponuje podział według funkcji, z `app.py` jako entrypointem Vercela i testami w `backend/tests/`. Zmiana nie wpływa na działanie API.
+- Kontekst: przykładowa struktura w Miro to warstwy. Do 2026-12-12 backend był płaski (`app.py`, `db.py`, `models.py`); od 2026-12-12 (PR #48) na `main` jest podział według funkcji, z `app.py` jako entrypointem Vercela i testami w `backend/tests/`, a zespół przyjął go jako [decyzję 0002](decisions/0002-backend-feature-packages.md). Zmiana nie wpływa na działanie API. Brakuje potwierdzenia analityka, że odejście od struktury z Miro jest w porządku.
 - Źródła: raw/miro/2026-11-07-board.md, backend/, .github/workflows/ci.yml
 - Dotyczy: [architecture/backend](architecture/backend.md)
 - Miro: 3458764689732163746

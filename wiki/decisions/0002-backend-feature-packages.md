@@ -2,12 +2,12 @@
 title: "0002: Backend podzielony według funkcji i zasady pilnowane w CI"
 sources: [raw/miro/2026-11-07-board.md, backend/AGENTS.md, backend/CLAUDE.md, backend/tests/test_architecture.py]
 code_sha: 8af1511
-updated: 2026-12-13
+updated: 2026-12-20
 ---
 
 # 0002: Backend podzielony według funkcji i zasady pilnowane w CI
 
-**Status:** proponowana (2026-12-12, branch `refactor/backend-feature-packages`). Będzie przyjęta, gdy zespół zatwierdzi PR. Układ różni się od planu z Miro, zob. [Q-005](../questions.md#q-005).
+**Status:** przyjęta (2026-12-12, PR #48 z brancha `refactor/backend-feature-packages` zmergowany do `main` po review zespołu). Układ różni się od planu z Miro, a analityk jeszcze tego nie potwierdził, zob. [Q-005](../questions.md#q-005).
 
 **Decyzja:**
 - Kod backendu jest podzielony według funkcji (`backend/calobyte/{users, catalog, meals, activities, chat}/`), z częścią wspólną w `core/` i `nutrition.py`.
