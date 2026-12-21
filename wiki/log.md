@@ -149,6 +149,16 @@ Wpisy operacji `/wiki` od najstarszych. Blok `ingest-state` na końcu czyta skil
 - Pytania: bez zmian
 - Uwagi: `last_code_sha` i `last_pr` bez zmian.
 
+## [2026-12-20] update | decyzja 0002
+- Zmienione: decisions/0002-backend-feature-packages.md (status „proponowana” → „przyjęta”, PR #48 zmergowany 2026-12-12), index.md (opis decyzji)
+- Pytania: Q-005 bez zmiany statusu, kontekst uzupełniony o zmergowany PR #48 i przyjętą decyzję
+- Uwagi: sprawdzone 2026-12-20 na `origin/main`: ruff, mypy i 406 testów, w tym `test_architecture.py`, przechodzą. Bez synchronizacji z Miro. `last_code_sha` i `last_pr` bez zmian.
+
+## [2026-12-21] ingest code (PR) | feat/meal-edit
+- Zmienione: entities/meals.md (`PUT /meals/{id}` zastępuje posiłek i składniki, `getMeal`/`updateMeal` w `MealRepository`, edycja w AddMeal pod `/#/meals/:id/edit`, 17 testów; rozbieżność o braku edycji zamieniona na brak `PATCH`, dopisane, że statystyki liczy front), architecture/backend.md (endpoint, liczba testów), architecture/frontend.md (trasa, repozytorium, „Edytuj” na Pulpicie, linki do edycji w Historii, tryb edycji AddMeal; usunięta rozbieżność „Pulpit nie ma edycji”); entities/activities.md, meal_items.md, products.md, recipes.md (tylko `code_sha`: zmiany w `core/data/`, `features/dashboard/` i `features/add-meal/` dotyczą edycji posiłku). `code_sha` → 1297146.
+- Pytania: bez zmian
+- Uwagi: pełny CRUD dla `meals` z planu Miro. Edycja jako pełna zamiana (`PUT`), nie częściowa (`PATCH`), żeby sumy zawsze wynikały ze składników. `milestones.md` (Spotkanie 2: „brak CRUD meals”) nie ma kodu w `sources`, więc zostaje do `/wiki lint`. `last_code_sha` i `last_pr` bez zmian.
+
 <!-- ingest-state
 last_pr: 19
 last_miro_snapshot: 2026-11-07

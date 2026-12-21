@@ -16,7 +16,10 @@ export abstract class MealRepository {
   abstract getTargets(): Observable<DailyTargets>;
   /** Posiłki zalogowanego użytkownika, chronologicznie; bez zakresu wszystkie. */
   abstract getMeals(range?: MealRange): Observable<Meal[]>;
+  abstract getMeal(id: string): Observable<Meal>;
   abstract createMeal(meal: MealInput): Observable<Meal>;
+  /** Zastępuje dane posiłku i wszystkie jego składniki. */
+  abstract updateMeal(id: string, meal: MealInput): Observable<Meal>;
   abstract deleteMeal(id: string): Observable<void>;
   /** Szacunek składników i makro z opisu posiłku (LLM); niczego nie zapisuje. */
   abstract parseMeal(description: string): Observable<MealEstimate>;

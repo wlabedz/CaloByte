@@ -22,8 +22,16 @@ export class HttpMealRepository extends MealRepository {
     return this.http.get<Meal[]>(`${API_URL}/meals`, { params });
   }
 
+  override getMeal(id: string): Observable<Meal> {
+    return this.http.get<Meal>(`${API_URL}/meals/${encodeURIComponent(id)}`);
+  }
+
   override createMeal(meal: MealInput): Observable<Meal> {
     return this.http.post<Meal>(`${API_URL}/meals`, meal);
+  }
+
+  override updateMeal(id: string, meal: MealInput): Observable<Meal> {
+    return this.http.put<Meal>(`${API_URL}/meals/${encodeURIComponent(id)}`, meal);
   }
 
   override deleteMeal(id: string): Observable<void> {

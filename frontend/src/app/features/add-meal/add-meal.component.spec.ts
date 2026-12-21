@@ -7,7 +7,7 @@ import { MealRepository } from '../../core/data/meal-repository';
 import { buildRecipeDetail, buildRecipeSummary } from '../../../testing/recipe-fixtures';
 import { ProductRepository } from '../../core/data/product-repository';
 import { RecipeRepository } from '../../core/data/recipe-repository';
-import { MealEstimate } from '../../core/models';
+import { Meal, MealEstimate } from '../../core/models';
 import { toDayKey } from '../../core/nutrition';
 import { ToastService } from '../../core/toast.service';
 import { AddMealComponent, mealTypeAt, recipePortion } from './add-meal.component';
@@ -315,7 +315,9 @@ describe('AddMealComponent opened from a recipe', () => {
         recipeRepositoryMock(),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap({ recipe: 'r-user' }) } },
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({ recipe: 'r-user' }) },
+          },
         },
       ],
     }).compileComponents();
@@ -340,7 +342,9 @@ describe('AddMealComponent opened from the plan', () => {
         recipeRepositoryMock(),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap({ date }) } },
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({ date }) },
+          },
         },
       ],
     }).compileComponents();
@@ -388,5 +392,100 @@ describe('AddMealComponent opened from the plan', () => {
     const { element } = await openWith('2026-02-31');
 
     expect(element.querySelector('h1')?.textContent).toContain('Dodaj posiłek');
+  });
+});
+
+describe('AddMealComponent editing a meal', () => {
+  const MEAL: Meal = {
+    id: 'm1',
+    user_id: 'u1',
+    name: 'Owsianka',
+    meal_type: 'breakfast',
+    eaten_at: '2026-11-28T07:30:00.000Z',
+    total_kcal: 225,
+    total_protein: 7.9,
+    total_fat: 3.9,
+    total_carbs: 35.2,
+    total_fiber: 6.1,
+    raw_prompt: 'owsianka',
+    items: [{ id: 'i1', meal_id: 'm1', ...ESTIMATE.items[0] }],
+  };
+
+  async function openEdit(getMeal: () => unknown, query: Record<string, string> = {}) {
+    const updateMeal = vi.fn((id: string, meal: { name: string; eaten_at: string }) =>
+      of({ ...MEAL, id, name: meal.name, eaten_at: meal.eaten_at }),
+    );
+    const createMeal = vi.fn();
+    await TestBed.configureTestingModule({
+      imports: [AddMealComponent],
+      providers: [
+        provideRouter([]),
+        { provide: MealRepository, useValue: { getMeal, updateMeal, createMeal } },
+        { provide: ProductRepository, useValue: { search: () => of([]) } },
+        recipeRepositoryMock(),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: 'm1' }),
+              queryParamMap: convertToParamMap(query),
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(AddMealComponent);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const saveButton = () =>
+      Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
+        button.textContent?.includes('Zapisz'),
+      );
+    return { element, fixture, updateMeal, createMeal, navigate, saveButton };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('fills the form with the saved meal', async () => {
+    const { element } = await openEdit(() => of(MEAL));
+
+    expect(element.querySelector('h1')?.textContent).toContain('Edytuj posiłek');
+    expect(element.querySelector<HTMLInputElement>('#meal-name')?.value).toBe('Owsianka');
+    expect(element.querySelector<HTMLTextAreaElement>('#description')?.value).toBe('owsianka');
+    expect(element.querySelectorAll('.item-row')).toHaveLength(1);
+    expect(element.querySelector('.macros')?.textContent).toContain('225 kcal');
+  });
+
+  it('saves the changes with updateMeal and returns to the history it came from', async () => {
+    const { element, fixture, updateMeal, createMeal, navigate, saveButton } = await openEdit(
+      () => of(MEAL),
+      { from: 'history' },
+    );
+    const name = element.querySelector<HTMLInputElement>('#meal-name');
+    if (name) {
+      name.value = 'Owsianka z jabłkiem';
+      name.dispatchEvent(new Event('input'));
+    }
+
+    saveButton()?.click();
+    await fixture.whenStable();
+
+    expect(createMeal).not.toHaveBeenCalled();
+    expect(updateMeal).toHaveBeenCalledWith(
+      'm1',
+      expect.objectContaining({ name: 'Owsianka z jabłkiem', raw_prompt: 'owsianka' }),
+    );
+    expect(navigate).toHaveBeenCalledWith(['/history']);
+    expect(TestBed.inject(ToastService).toasts()[0]?.message).toContain('Zapisano zmiany');
+  });
+
+  it('shows an error and blocks saving when the meal is missing', async () => {
+    const { element, saveButton } = await openEdit(() =>
+      throwError(() => new HttpErrorResponse({ status: 404 })),
+    );
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Nie znaleziono');
+    expect(saveButton()?.disabled).toBe(true);
   });
 });

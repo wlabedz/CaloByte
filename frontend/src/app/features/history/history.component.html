@@ -45,7 +45,13 @@
               @for (meal of day.meals; track meal.id) {
                 <li>
                   <span class="meal-type">{{ mealTypeLabels[meal.meal_type] }}</span>
-                  <span class="plan-meal-name">{{ meal.name }}</span>
+                  <a
+                    class="plan-meal-name"
+                    [routerLink]="['/meals', meal.id, 'edit']"
+                    [queryParams]="{ from: 'history' }"
+                    [attr.aria-label]="'Edytuj posiłek ' + meal.name"
+                    >{{ meal.name }}</a
+                  >
                   <span class="meal-kcal">{{ meal.total_kcal | number: '1.0-0' }} kcal</span>
                   <button
                     type="button"
@@ -124,7 +130,13 @@
               @for (meal of day.meals; track meal.id) {
                 <li>
                   <span class="meal-type">{{ mealTypeLabels[meal.meal_type] }}</span>
-                  <span>{{ meal.name }}</span>
+                  <a
+                    class="meal-link"
+                    [routerLink]="['/meals', meal.id, 'edit']"
+                    [queryParams]="{ from: 'history' }"
+                    [attr.aria-label]="'Edytuj posiłek ' + meal.name"
+                    >{{ meal.name }}</a
+                  >
                   <span class="meal-kcal">{{ meal.total_kcal | number: '1.0-0' }} kcal</span>
                 </li>
               }

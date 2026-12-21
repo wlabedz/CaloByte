@@ -241,6 +241,18 @@
   overflow-wrap: anywhere;
 }
 
+.plan-meal-name,
+.meal-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.plan-meal-name:hover,
+.meal-link:hover {
+  color: var(--primary-strong);
+  text-decoration: underline;
+}
+
 .plan-empty {
   color: var(--text-muted);
   font-size: 0.875rem;

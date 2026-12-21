@@ -1,7 +1,7 @@
 ---
 title: Encja activities
 sources: [backend/calobyte/activities/, backend/migrations/versions/, frontend/src/app/core/models.ts, frontend/src/app/core/data/, frontend/src/app/core/day-balance.ts, frontend/src/app/features/dashboard/]
-code_sha: 6acca49
+code_sha: 1297146
 updated: 2026-12-13
 ---
 

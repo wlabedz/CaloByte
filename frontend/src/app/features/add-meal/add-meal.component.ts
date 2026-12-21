@@ -27,6 +27,7 @@ import { ProductRepository } from '../../core/data/product-repository';
 import { RecipeRepository } from '../../core/data/recipe-repository';
 import {
   MEAL_TYPE_LABELS,
+  Meal,
   MealEstimate,
   MealInput,
   MealItemInput,
@@ -122,6 +123,14 @@ export class AddMealComponent {
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Id posiłku w trybie edycji (`/meals/:id/edit`), w trybie dodawania `null`. */
+  protected readonly editingId = this.route.snapshot.paramMap.get('id');
+  protected readonly loadingMeal = signal(false);
+  protected readonly loadError = signal<string | null>(null);
+  /** Edycję otwartą z Historii kończymy powrotem do Historii (`?from=history`). */
+  private readonly fromHistory = this.route.snapshot.queryParamMap.get('from') === 'history';
 
   protected readonly mealTypeLabels = MEAL_TYPE_LABELS;
   protected readonly mealTypes = Object.keys(MEAL_TYPE_LABELS) as MealType[];
@@ -157,6 +166,9 @@ export class AddMealComponent {
   private readonly now = new Date();
   /** Widok otwarty z planu w Historii (data w przyszłości). */
   protected readonly planning = signal(false);
+  protected readonly backLink = computed(() =>
+    this.planning() || this.fromHistory ? '/history' : '/dashboard',
+  );
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(200)]],
     meal_type: [mealTypeAt(this.now), Validators.required],
@@ -212,7 +224,11 @@ export class AddMealComponent {
       )
       .subscribe((page) => this.recipeResults.set(page.items));
 
-    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    if (this.editingId) {
+      this.loadMeal(this.editingId);
+      return;
+    }
+    const query = this.route.snapshot.queryParamMap;
     // „Dodaj do dziennika” na stronie przepisu otwiera ten widok z ?recipe=<id>.
     const recipeId = query.get('recipe');
     if (recipeId) {
@@ -225,6 +241,39 @@ export class AddMealComponent {
       this.form.controls.eaten_at.setValue(toLocalInput(plannedDay));
       this.planning.set(plannedDay > this.now);
     }
+  }
+
+  private loadMeal(id: string): void {
+    this.loadingMeal.set(true);
+    this.meals.getMeal(id).subscribe({
+      next: (meal) => {
+        this.loadingMeal.set(false);
+        this.applyMeal(meal);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.loadingMeal.set(false);
+        this.loadError.set(
+          error.status === 404
+            ? 'Nie znaleziono tego posiłku. Mógł zostać usunięty.'
+            : 'Nie udało się wczytać posiłku. Spróbuj ponownie.',
+        );
+      },
+    });
+  }
+
+  private applyMeal(meal: Meal): void {
+    const eatenAt = new Date(meal.eaten_at);
+    this.form.patchValue({
+      name: meal.name,
+      meal_type: meal.meal_type,
+      eaten_at: toLocalInput(eatenAt),
+    });
+    this.description.setValue(meal.raw_prompt ?? '');
+    this.items.clear();
+    for (const item of meal.items) {
+      this.addItem(item);
+    }
+    this.planning.set(eatenAt > this.now);
   }
 
   /** Wysyła opis do LLM i zastępuje listę składników jego szacunkiem. */
@@ -346,7 +395,13 @@ export class AddMealComponent {
   protected submit(): void {
     this.submitted.set(true);
     this.saveError.set(null);
-    if (this.form.invalid || this.items.length === 0 || this.items.length > MAX_ITEMS) {
+    if (
+      this.loadingMeal() ||
+      this.loadError() ||
+      this.form.invalid ||
+      this.items.length === 0 ||
+      this.items.length > MAX_ITEMS
+    ) {
       this.form.markAllAsTouched();
       return;
     }
@@ -367,17 +422,22 @@ export class AddMealComponent {
       })),
     };
     this.saving.set(true);
-    this.meals.createMeal(meal).subscribe({
+    const request = this.editingId
+      ? this.meals.updateMeal(this.editingId, meal)
+      : this.meals.createMeal(meal);
+    request.subscribe({
       next: (saved) => {
         this.saving.set(false);
         // Posiłek z przyszłą datą to plan: wracamy do Historii, gdzie jest widoczny.
         const planned = Date.parse(saved.eaten_at) > Date.now();
         this.toasts.show({
-          message: planned
-            ? `Zaplanowano posiłek „${saved.name}”.`
-            : `Dodano posiłek „${saved.name}”.`,
+          message: this.editingId
+            ? `Zapisano zmiany w posiłku „${saved.name}”.`
+            : planned
+              ? `Zaplanowano posiłek „${saved.name}”.`
+              : `Dodano posiłek „${saved.name}”.`,
         });
-        void this.router.navigate([planned ? '/history' : '/dashboard']);
+        void this.router.navigate([planned || this.fromHistory ? '/history' : '/dashboard']);
       },
       error: () => {
         this.saving.set(false);
